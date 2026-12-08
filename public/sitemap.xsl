@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<xsl:stylesheet version="2.0"
+<xsl:stylesheet version="1.0"
   xmlns:html="http://www.w3.org/TR/REC-html40"
   xmlns:sitemap="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xsl="http://www.w3.org/1999/XSL/Transform">
@@ -93,7 +93,7 @@
         <div class="container">
           <div class="header">
             <span class="badge">XML Sitemap · 机场翻 JICHANGFAN</span>
-            <h1>网站地图（jichangfan.blog）</h1>
+            <h1>网站地图（patizi.blog）</h1>
             <p>
               供 Google、Bing 等搜索引擎抓取的标准化 XML 网站地图。返回
               <a href="/">网站首页</a>

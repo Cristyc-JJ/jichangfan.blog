@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://jichangfan.blog',
+  site: 'https://patizi.blog',
   trailingSlash: 'always',
   integrations: [
     mdx(),
@@ -19,7 +19,7 @@ export default defineConfig({
         let priority = 0.7;
         let changefreq = 'weekly';
 
-        if (url === 'https://jichangfan.blog/') {
+        if (url === 'https://patizi.blog/') {
           priority = 1.0;
           changefreq = 'daily';
         } else if (

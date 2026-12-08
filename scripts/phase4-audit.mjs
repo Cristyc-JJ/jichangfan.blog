@@ -109,7 +109,7 @@ for (const file of htmlFiles) {
   }
 
   // Canonical
-  if (!/<link\s+rel="canonical"\s+href="https:\/\/jichangfan\.blog[^"]*"/i.test(html)) {
+  if (!/<link\s+rel="canonical"\s+href="https:\/\/patizi\.blog[^"]*"/i.test(html)) {
     missingCanonical++;
     console.log(`  MISSING CANONICAL: ${relPath}`);
   }
@@ -170,7 +170,7 @@ console.log('\n=== 3. Robots.txt 与 Sitemap 开放抓取检查 ===');
 const robotsTxtPath = path.join(distDir, 'robots.txt');
 const robotsTxt = fs.existsSync(robotsTxtPath) ? fs.readFileSync(robotsTxtPath, 'utf8') : '';
 const robotsAllowsRoot = /Allow:\s*\//i.test(robotsTxt) && !/Disallow:\s*\/\s*$/im.test(robotsTxt);
-const robotsHasSitemap = /Sitemap:\s*https:\/\/jichangfan\.blog\/sitemap-index\.xml/i.test(robotsTxt);
+const robotsHasSitemap = /Sitemap:\s*https:\/\/patizi\.blog\/sitemap-index\.xml/i.test(robotsTxt);
 
 const sitemapIndexExists = fs.existsSync(path.join(distDir, 'sitemap-index.xml'));
 const sitemapXmlExists = fs.existsSync(path.join(distDir, 'sitemap.xml'));

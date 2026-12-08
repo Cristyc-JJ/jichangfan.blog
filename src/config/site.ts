@@ -11,16 +11,16 @@ export interface NavItem {
 }
 
 export const SITE = {
-  domain: 'jichangfan.blog',
-  url: 'https://jichangfan.blog',
+  domain: 'patizi.blog',
+  url: 'https://patizi.blog',
   name: '机场翻',
   enName: 'JICHANGFAN',
   slogan: '发现好机场，选择更简单。',
-  description: '机场翻（jichangfan.blog）是专注于机场推荐、机场排行榜、品牌深度评测、套餐价格对比、选购指南与网络技术知识库的中文内容门户。',
+  description: '机场翻（patizi.blog）是专注于机场推荐、机场排行榜、品牌深度评测、套餐价格对比、选购指南与网络技术知识库的中文内容门户。',
   language: 'zh-CN',
   /** 生产站已正式开放 Google 与 Bing 抓取索引（404 等低价值页仍单独设置 noindex） */
   isDevNoIndex: false,
-  email: 'contact@jichangfan.blog',
+  email: 'contact@patizi.blog',
 } as const;
 
 export const NAV_ITEMS: NavItem[] = [
