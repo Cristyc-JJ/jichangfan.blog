@@ -96,7 +96,7 @@
             <h1>网站地图（jichangfan.blog）</h1>
             <p>
               供 Google、Bing 等搜索引擎抓取的标准化 XML 网站地图。返回
-              <a href="https://jichangfan.blog/">网站首页</a>
+              <a href="/">网站首页</a>
               <xsl:if test="sitemap:sitemapindex">
                 · 当前索引包含 <strong><xsl:value-of select="count(sitemap:sitemapindex/sitemap:sitemap)"/></strong> 个子网站地图。
               </xsl:if>
