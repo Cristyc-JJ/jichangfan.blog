@@ -170,23 +170,15 @@ console.log('\n=== 3. Robots.txt 与 Sitemap 开放抓取检查 ===');
 const robotsTxtPath = path.join(distDir, 'robots.txt');
 const robotsTxt = fs.existsSync(robotsTxtPath) ? fs.readFileSync(robotsTxtPath, 'utf8') : '';
 const robotsAllowsRoot = /Allow:\s*\//i.test(robotsTxt) && !/Disallow:\s*\/\s*$/im.test(robotsTxt);
-const robotsHasSitemap = /Sitemap:\s*https:\/\/patizi\.blog\/sitemap-index\.xml/i.test(robotsTxt);
+const robotsHasSitemap = /Sitemap:\s*https:\/\/patizi\.blog\/sitemap\.xml/i.test(robotsTxt);
 
 const sitemapIndexExists = fs.existsSync(path.join(distDir, 'sitemap-index.xml'));
 const sitemapXmlExists = fs.existsSync(path.join(distDir, 'sitemap.xml'));
 const sitemapXmlContent = sitemapXmlExists ? fs.readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8') : '';
-const sitemapXmlUrlCount = (sitemapXmlContent.match(/<loc>[^<]+<\/loc>/g) || []).length;
-const sitemapFiles = walkFiles(distDir, (f) => /sitemap-\d+\.xml$/.test(f));
-let sitemapUrlCount = 0;
-let sitemapHas404 = false;
-let sitemapHasSearch = false;
-for (const sf of sitemapFiles) {
-  const xml = fs.readFileSync(sf, 'utf8');
-  const locs = xml.match(/<loc>[^<]+<\/loc>/g) || [];
-  sitemapUrlCount += locs.length;
-  if (locs.some((l) => l.includes('/404'))) sitemapHas404 = true;
-  if (locs.some((l) => l.includes('/search'))) sitemapHasSearch = true;
-}
+const sitemapUrls = sitemapXmlContent.match(/<loc>[^<]+<\/loc>/g) || [];
+const sitemapXmlUrlCount = sitemapUrls.length;
+const sitemapHas404 = sitemapUrls.some((l) => l.includes('/404'));
+const sitemapHasSearch = sitemapUrls.some((l) => l.includes('/search'));
 
 // 4. Check seo-matrix.ts targetUrls resolve in dist/
 console.log('\n=== 4. SEO 关键词矩阵 (seo-matrix.ts) 目标路由可达性检查 ===');
@@ -213,8 +205,8 @@ console.log(`  品牌详情页达标 (>=1500纯中文): ${brandPagesPass1500}/${
 console.log(`  公开页面 robots=index,follow: ${robotsIndexCount}, 异常公开页: ${robotsNoindexPublic.length}`);
 console.log(`  404.html robots=noindex: ${fourOhFourIsNoindex}`);
 console.log(`  robots.txt Allow:/ 且含 Sitemap: ${robotsAllowsRoot && robotsHasSitemap}`);
-console.log(`  sitemap-index.xml 存在: ${sitemapIndexExists}, 收录 URL 数: ${sitemapUrlCount}, 含/404: ${sitemapHas404}, 含/search: ${sitemapHasSearch}`);
-console.log(`  sitemap.xml 存在: ${sitemapXmlExists}, 收录 URL 数: ${sitemapXmlUrlCount}`);
+console.log(`  双层 sitemap-index.xml 已移除: ${!sitemapIndexExists}`);
+console.log(`  单文件 sitemap.xml 存在: ${sitemapXmlExists}, 收录 URL 数: ${sitemapXmlUrlCount}, 含/404: ${sitemapHas404}, 含/search: ${sitemapHasSearch}`);
 console.log(`  SEO 矩阵关键词映射条数: ${targetUrls.length}, 不可达目标路由数: ${brokenMatrixUrls.length}`);
 if (brokenMatrixUrls.length > 0) console.log('  Broken matrix URLs:', brokenMatrixUrls);
 console.log(`  重复 Title 数: ${dupTitles.length}`);
@@ -236,9 +228,9 @@ const hasErrors =
   !fourOhFourIsNoindex ||
   !robotsAllowsRoot ||
   !robotsHasSitemap ||
-  !sitemapIndexExists ||
+  sitemapIndexExists ||
   !sitemapXmlExists ||
-  sitemapXmlUrlCount !== sitemapUrlCount ||
+  sitemapXmlUrlCount < 132 ||
   sitemapHas404 ||
   brokenMatrixUrls.length > 0 ||
   dupTitles.length > 0 ||

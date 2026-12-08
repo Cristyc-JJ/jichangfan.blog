@@ -1,17 +1,4 @@
-User-agent: Googlebot
-Allow: /
-Disallow: /404.html
-Disallow: /search
-
-User-agent: Bingbot
-Allow: /
-Disallow: /404.html
-Disallow: /search
-
 User-agent: *
 Allow: /
-Disallow: /404.html
-Disallow: /search
 
-Sitemap: https://patizi.blog/sitemap-index.xml
 Sitemap: https://patizi.blog/sitemap.xml

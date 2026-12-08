@@ -100,5 +100,5 @@ export const FOOTER_LEGAL_LINKS = [
   { label: '免责声明', href: '/disclaimer/' },
   { label: '内容纠错', href: '/corrections/' },
   { label: '更新记录', href: '/changelog/' },
-  { label: 'Sitemap', href: '/sitemap-index.xml' },
+  { label: 'Sitemap', href: '/sitemap.xml' },
 ];
