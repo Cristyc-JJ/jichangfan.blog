@@ -1,0 +1,83 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import CoreBrandRowCard from '../../components/CoreBrandRowCard.astro';
+import { AIRPORTS, CORE_RECOMMENDED_AIRPORTS } from '../../data/airports';
+import { buildBreadcrumbSchema, buildFaqSchema } from '../../utils/seo';
+
+const breadcrumbs = [
+  { label: '首页', href: '/' },
+  { label: '机场推荐' },
+];
+
+const faqs = [
+  {
+    question: '机场推荐总览页的推荐顺位代表什么？',
+    answer: '第一梯队依次展示核心推荐品牌：边缘节点（第一主推）、极连云（第二推荐）、光年梯（第三推荐）；其余 9 家机场完整收录于品牌库并按适用场景分流展示，不虚构主观评分。',
+  },
+  {
+    question: '如何快速匹配到最适合自己的机场？',
+    answer: '先确认每月流量需求与预算，再结合自身宽带（电信/联通/移动）选择全线 IPLC/IEPL 专线或 BGP 中转方案，新手建议从月付起步验证。',
+  },
+];
+---
+
+<BaseLayout
+  title="2026 机场推荐总览：核心推荐品牌与按场景选型指南"
+  description="机场翻（jichangfan.blog）2026 机场推荐专题总览，固定展示边缘节点、极连云、光年梯三大核心推荐品牌，并按新手入门、稳定办公、大流量、AI 与流媒体场景提供清晰分流。"
+  schemas={[buildBreadcrumbSchema(breadcrumbs), buildFaqSchema(faqs)]}
+>
+  <div class="w-[94%] max-w-[1500px] mx-auto py-8 space-y-10">
+    <Breadcrumb items={breadcrumbs} />
+
+    <header class="jcf-card p-6 sm:p-8 bg-gradient-to-br from-[#f3f7ff] via-white to-[#f8fbff]">
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900">2026 机场推荐总览：核心推荐与按场景选型</h1>
+      <p class="text-[15.5px] text-slate-600 mt-2 max-w-3xl leading-relaxed">
+        第一梯队核心推荐依次为：<strong>边缘节点（EdgeNova）</strong>、<strong>极连云（JiLianYun）</strong>、<strong>光年梯（Lightyear）</strong>。全站收录的 12 家品牌统一采用 <strong>1x 流量倍率</strong>，不虚构任何测速成绩或用户评分。
+      </p>
+    </header>
+
+    <section>
+      <div class="flex items-end justify-between gap-3 mb-4">
+        <h2 class="text-xl sm:text-2xl font-bold text-slate-900">第一梯队三大核心推荐品牌</h2>
+        <a href="/brands/" class="text-[13.5px] font-semibold text-blue-600 hover:underline">查看全部 12 家品牌库 →</a>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {CORE_RECOMMENDED_AIRPORTS.map((brand) => (
+          <CoreBrandRowCard brand={brand} />
+        ))}
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <a href="/rankings/beginner/" class="jcf-card p-6 block hover:-translate-y-0.5">
+        <div class="text-[12px] font-bold text-blue-600 mb-1">场景一 · 首次使用</div>
+        <h2 class="text-[18px] font-bold text-slate-900 mb-2">新手入门推荐</h2>
+        <p class="text-[14px] text-slate-600 leading-relaxed">优先月付低门槛（¥15–¥18 起）、标准 Clash/通用订阅导入、1x 倍率且配置简单的方案。</p>
+      </a>
+      <a href="/rankings/stability/" id="streaming" class="jcf-card p-6 block hover:-translate-y-0.5">
+        <div class="text-[12px] font-bold text-cyan-700 mb-1">场景二 · 日常主力</div>
+        <h2 class="text-[18px] font-bold text-slate-900 mb-2">稳定办公与流媒体</h2>
+        <p class="text-[14px] text-slate-600 leading-relaxed">重点关注全线 IPLC/IEPL 专线与双入口冗余架构，兼顾远程开发与 4K 流媒体需求。</p>
+      </a>
+      <a href="/packages/#unlimited" id="ai" class="jcf-card p-6 block hover:-translate-y-0.5">
+        <div class="text-[12px] font-bold text-orange-600 mb-1">场景三 · 备用与按量</div>
+        <h2 class="text-[18px] font-bold text-slate-900 mb-2">不限时按量备用</h2>
+        <p class="text-[14px] text-slate-600 leading-relaxed">一次性购买 200GB 或 600GB 永久有效流量包，作为防失联第二线路非常省心。</p>
+      </a>
+    </section>
+
+    <section class="jcf-card p-6 sm:p-8 jcf-prose">
+      <h2 class="mt-0">如何在 12 家收录品牌中快速决策？</h2>
+      <p>
+        对于大多数国内家庭宽带（电信、联通、移动）用户而言，晚间 20:00–23:00 的国际出口拥堵是影响体验的最大变量。本站收录的 12 家品牌均以 IPLC/IEPL 专线或三网 BGP 优化中转为基础，并在全部节点执行 <strong>1x 透明倍率</strong>。
+      </p>
+      <ul>
+        <li><strong>预算 ¥15–¥20/月区间</strong>：可重点关注边缘节点（¥17.6/120GB）、极连云（¥18/100GB）、光年梯（¥18/110GB），以及品牌库中的快狸（¥15/50GB）、可信云（¥15/60GB）与 7 折优惠后的云界线/环球梯/闪电鼠（¥15.4 起）。</li>
+        <li><strong>多终端与家庭共享需求</strong>：边缘节点、极连云、光年梯、速界与快狸均支持不限同时在线设备数，大佬云支持家庭多端并发。</li>
+        <li><strong>延伸阅读</strong>：<a href="/guides/how-to-choose/">2026 机场选购终极指南</a> · <a href="/compare/">全站五周期套餐中心</a> · <a href="/clients/clash-verge-rev/">Clash Verge Rev 配置教程</a>。</li>
+      </ul>
+      <p class="text-[13px] text-slate-500">当前收录品牌总数：{AIRPORTS.length} 家 · 更新日期：2026-12-08</p>
+    </section>
+  </div>
+</BaseLayout>

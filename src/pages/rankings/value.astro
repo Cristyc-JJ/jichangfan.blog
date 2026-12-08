@@ -1,0 +1,19 @@
+---
+import RankingLayout from '../../layouts/RankingLayout.astro';
+---
+
+<RankingLayout
+  title="2026 性价比机场排行榜"
+  description="关注单位流量成本与日常可用性平衡的高性价比机场排行榜参考。"
+  answerFirst="性价比排行榜关注月付及年付套餐的单位 GB 成本、流量倍率是否透明以及基础线路稳定性，避免只看超低标价而忽略实际倍率与限制。"
+  currentSlug="value"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '机场排行榜', href: '/rankings/' }, { label: '性价比排行榜' }]}
+  criteria={[
+    '月付入门门槛与单位 GB 流量成本',
+    '基础节点（香港/日本/新加坡/美国）1x 倍率占比',
+    '同时在线设备数与合理使用条款',
+  ]}
+  faqs={[
+    { question: '低价就等于高性价比吗？', answer: '不是。如果低价套餐限制严格或高倍率节点过多，实际可用流量会大幅缩水，性价比反而较低。' },
+  ]}
+/>

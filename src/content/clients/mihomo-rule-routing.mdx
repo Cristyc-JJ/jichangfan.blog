@@ -1,0 +1,141 @@
+---
+title: "Mihomo 规则分流实战教程：Rule-Providers 规则集、GeoSite 与进程分流精讲"
+description: "深入实战讲解 Mihomo 内核的高级分流体系：涵盖常用规则类型优先级、Rule-Providers 远程规则集引入、GeoSite/GeoIP 数据库联动、Sniffer 域名嗅探与典型场景完整分流写法。"
+category: "clients"
+answerFirst: "Mihomo 的分流系统遵循“自上而下、命中即停”的流水线逻辑。日常实战推荐将局域网 IP 与本地进程直连写在最前端，中间通过 GEOSITE 与 rule-providers 引入细分业务（如 AI、流媒体、国内站点与微软服务）完成精准分流，再配合开启 Sniffer 域名嗅探修复纯 IP 连接漏判，最后统一由 MATCH 兜底收尾。"
+updatedAt: "2026-12-08"
+order: 16
+faq:
+  - question: "GEOSITE 数据库和 rule-providers 规则集有什么区别？应该选哪个？"
+    answer: "GEOSITE 是打包在本地或自动更新的单一大型二进制数据库，调用简单（如 GEOSITE,cn,DIRECT），不需要在配置里写很多远程链接；rule-providers 则是按模块拆分的小型文本规则列表（如专门的 OpenAI 列表、Apple 列表），更新更灵活轻便，内存占用通常更低且方便精细微调。两者完全可以在同一份配置中混用。"
+  - question: "为什么配置里写了 GEOSITE,cn,DIRECT，还是有极个别国内新网站走了代理？"
+    answer: "第一可能是本地 GeoSite.dat 数据库版本太旧没有收录该新域名，需要到客户端设置里更新 Geo 数据库；第二可能是某些应用在请求时没走域名直接发起了 IP 连接，可先开启 sniffer 域名嗅探并配合末尾的 GEOIP,CN,DIRECT,no-resolve 做双重防线。"
+  - question: "规则数量越多（比如十几万条）是不是分流越准确？"
+    answer: "恰恰相反！盲目堆叠十几万条冗余规则不仅不会提高准确度，还会明显拖慢客户端启动加载速度并增加内存占用。现代 Mihomo 通过精准的 rule-providers 经典/域名集配合 GeoIP 兜底，通常几千到一两万条高质量规则就能覆盖 99.9% 的日常需求。"
+---
+
+## 一、从“能用”到“精准”：构建合理分流流水线的顺序原则
+
+在入门阶段，大家往往只关心“能不能打开海外网页”。但在长期工作和娱乐中，真正的体验差距来自**分流精度**：国内网盘和高清视频绝不绕远路浪费机场流量、AI 服务固定锁定非香港清洁节点、公司私有内网域名稳稳直连、开发工具和终端命令无缝协同。
+
+在 [Mihomo 内核](/clients/mihomo/) 中，分流核心遵循一条不变的铁律：**按 `rules:` 列表顺序从第 1 行向下逐行扫描，只要命中一条就立刻执行动作并退出扫描**。因此，无论您自己编写配置还是使用 [Clash Verge Rev](/clients/clash-verge-rev/) 扩展规则，都应该严格遵守以下“六层黄金排序”：
+
+1. **第一层（最高优先级）：个人强制覆写与局域网保底**。包含企业内部私有域名、局域网地址（`192.168.x.x`、`10.x.x.x`）、明确指定直连或拦截的本地进程名（`PROCESS-NAME`）。
+2. **第二层：广告与隐私遥测拦截（按需）**。例如将恶意广告或追踪域名规则集指向 `REJECT`。
+3. **第三层：核心垂直业务定向分组**。例如把 OpenAI / Claude / Gemini 域名定向到「AI 专线」策略组，把 Netflix / Disney+ / TikTok 定向到「流媒体组」，把 GitHub / Docker 等开发者常用服务定向到高速稳定组。
+4. **第四层：国内外大类域名精确分流**。先放行国内域名（`GEOSITE,cn,DIRECT` 或国内域名规则集），再对常见海外主流站点（`GEOSITE,geolocation-!cn,节点选择`）进行直接代理转发，大幅减少后面触发 IP 解析的次数。
+5. **第五层：IP 归属地双保险兜底**。通过 `GEOIP,CN,DIRECT,no-resolve` 确保所有中国大陆 IP 地址无论通过什么冷门域名访问，最终都走本地宽带直连。
+6. **第六层（最后一行）：全量兜底出口**。`MATCH,节点选择`，负责处理前面五层都没认出来的未知海外网站。
+
+## 二、常见规则匹配方式对比与性能开销
+
+不同的规则关键字在内存占用与匹配耗时上有明显区别。了解它们的特性有助于写出轻量高效的配置：
+
+| 规则类型 | 底层匹配原理 | 性能开销与速度 | 常见适用场景 |
+| :--- | :--- | :--- | :--- |
+| **`DOMAIN` / `DOMAIN-SUFFIX`** | 哈希表与前缀树查找 | **极快（纳秒级）** | 高频精确域名与子域名定向，是性能最优的匹配方式 |
+| **`DOMAIN-KEYWORD`** | 遍历字符串子串匹配 | 较慢 | 仅适合规则极少时的模糊捕获，不建议大量使用 |
+| **`RULE-SET`（调用 `rule-providers`）** | 预编译或内存树结构查找 | **极快**，尤其是 `behavior: domain` 类型 | 模块化引入社区维护的成熟规则集（如 ACL4SSR、MetaCubeX 规则集） |
+| **`GEOSITE`** | 读取内置 `GeoSite.dat` 二进制数据库 | 快（首次加载稍占内存） | 一行代码覆盖庞大站点合集（如 `cn`、`apple`、`microsoft`、`openai`） |
+| **`GEOIP`** | 读取内置 `GeoIP.dat` 或 `Country.mmdb` | 快（但未加 `no-resolve` 会触发 DNS 查询） | 判断目标 IP 是否属于中国大陆（`CN`）或私有地址（`private`） |
+| **`PROCESS-NAME`** | 向操作系统查询发起该端口连接的进程名 | 中等 | 仅在开启 **TUN 模式** 或直连核验时精准控制某个具体软件走直连/代理 |
+
+## 三、实战核心一：利用 `rule-providers` 实现模块化自动更新规则集
+
+相比把几万行域名直接硬塞进同一个配置文件，使用 Mihomo 的 `rule-providers` 功能可以按业务把规则拆分到独立的云端规则集，客户端会按设定周期自动定时刷新，同时还能指定 `behavior`（行为格式）与 `format`（文件格式，Mihomo 支持高性能的二进制 `.mrs` 规则集格式！）。
+
+下面是一份实战级别的 `rule-providers` 组合写法示例：
+
+```yaml
+rule-providers:
+  # 1. OpenAI 等主流 AI 服务规则集（使用高性能 mrs 二进制集）
+  ai_domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs"
+    path: ./ruleset/ai_domain.mrs
+    interval: 86400
+
+  # 2. 国内直连域名规则集
+  cn_domain:
+    type: http
+    behavior: domain
+    format: mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs"
+    path: ./ruleset/cn_domain.mrs
+    interval: 86400
+
+  # 3. 国内直连 IP 段规则集
+  cn_ip:
+    type: http
+    behavior: ipcidr
+    format: mrs
+    url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs"
+    path: ./ruleset/cn_ip.mrs
+    interval: 86400
+
+rules:
+  # 第一层：个人与局域网直连
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+
+  # 第二层：AI 业务单独走「AI 专线」组
+  - RULE-SET,ai_domain,AI 专线
+
+  # 第三层：国内域名先直连（无需 DNS 即可直接匹配）
+  - RULE-SET,cn_domain,DIRECT
+
+  # 第四层：国内 IP 兜底直连（加上 no-resolve 防止冗余解析）
+  - RULE-SET,cn_ip,DIRECT,no-resolve
+
+  # 第五层：所有其余未知海外域名走主代理组
+  - MATCH,节点选择
+```
+
+对于使用 [边缘节点](/brands/edge-node/) 或 [光年梯](/brands/guangnianti/) 等提供完善原装订阅的机场用户，上述整套流水线其实已经被机场工程师编排进了默认订阅里；理解这套结构后，您可以更有针对性地去修改局部，而不是盲目推翻重写。
+
+## 四、实战核心二：开启 `sniffer` 域名嗅探解决“纯 IP 请求”漏判
+
+在实际网络环境中，有些客户端软件（比如某些桌面通讯软件、游戏语音或绕过系统 DNS 的移动应用）不会老老实实向内核传递域名，而是自己在内部解析好之后直接向某个具体的海外 IP 发起请求。这时，如果仅靠基于域名的 `DOMAIN-SUFFIX` 或 `GEOSITE` 规则去匹配，就会全部失效，最终要么走错线路，要么因为无法确认站点归属而出现分流混乱。
+
+Mihomo 内置的 **域名嗅探器（`sniffer`）** 可以完美解决这一问题。它能像显微镜一样，在 TLS/HTTP 数据包建立连接的瞬间，读取其明文握手头（如 TLS 的 SNI 字段或 HTTP 的 Host 字段），从而把“纯 IP 连接”重新还原出真实的域名，再次交回给规则引擎精准分流！
+
+推荐在配置文件（或全局扩展配置）中加入如下通用嗅探配置：
+
+```yaml
+sniffer:
+  enable: true
+  force-dns-mapping: true
+  parse-pure-ip: true
+  override-destination: false
+  sniff:
+    HTTP:
+      ports: [80, 8080-8880]
+      override-destination: true
+    TLS:
+      ports: [443, 8443]
+    QUIC:
+      ports: [443, 8443]
+  skip-domain:
+    - "Mijia Cloud"
+    - "+.push.apple.com"
+```
+
+*注意：`skip-domain` 非常有用！像苹果推送服务（`push.apple.com`）或米家智能家居控制协议，如果强行替换嗅探目标可能会影响某些本地设备消息即时送达，在 `skip-domain` 中排除它们能保持极高的稳定性。*
+
+## 五、分流实战常见误区与排查思路
+
+1. **误区一：把 `GEOIP,CN,DIRECT` 写在了海外域名规则前面，且没有写 `no-resolve`**。如果一个海外域名被本地运营商临时 DNS 污染成了一个虚假的国内 IP，且您又没在前面用域名规则先接住它，那一旦在 `GEOIP,CN` 环节触发了本地 DNS 解析，这个海外站点就会被错判为“国内 IP”直接走 `DIRECT` 直连，从而打不开！因此：**永远先写域名规则，再写 IP 规则；且 IP 规则务必加上 `,no-resolve`**。
+2. **误区二：在规则中使用 `RULE-SET` 但指向了一个不存在的本地缓存目录或被拦截的 GitHub Raw 地址**。当开启配置时若无法下载规则集，Mihomo 会卡住或直接拒绝启动。建议首次拉取规则集时先保证节点联通，或确认订阅已提供带镜像加速的规则集链接。
+3. **误区三：过度依赖 `PROCESS-NAME` 进程名来分流下载软件或浏览器**。记住在 Windows 下仅开启“系统代理”时，很多请求通过内部代理句柄转发，内核有时无法准确捕获原始程序名；如果需要按进程名让 `qbittorrent.exe` 或特定游戏强制直连，务必搭配启用 **TUN 模式**。
+4. **误区四：不了解 `GEOSITE` 大小写和内置数据库更新机制**。如果发现新出的服务商域名总被归到 `MATCH`，可以在客户端「设置」的「Geo 数据库」区域手动点击更新 `GeoSite` 与 `GeoIP`。## 六、实战测试：如何验证自己的分流配置完全精准
+
+配置好规则集并开启嗅探之后，可以通过三个日常动作快速检验分流流水线是否零漏洞：
+
+1. **检验国内流量是否真的直连**：打开一个国内大型视频网站播放 4K 视频，或者从国内云盘下载一个百兆安装包，同时切到 Clash Verge Rev 左侧的 **「连接（Connections）」** 页面。观察刚才产生的高速流量行，其右侧出口应当明确标注为 `DIRECT`，且客户端顶部的总上传/下载速率在直连分栏流动而非代理节点分栏。
+2. **检验 AI 与流媒体是否精准落入指定分组**：分别访问 ChatGPT 官网与 YouTube，在「连接」面板搜索 `openai` 或 `googlevideo`，确认其命中的正是您配置的 `RULE-SET,ai_domain` 规则并走到了独立的新加坡/美国策略组，而不是跟着主组混到了香港节点。
+3. **检验域名嗅探是否捕获纯 IP 请求**：打开 Telegram 桌面端发送一条消息或下载一张图片，在「连接」面板里检查目标地址是否成功从纯 IP 还原成了对应域名，并顺利匹配到电报规则组，而不是稀里糊涂落入最后一行 `MATCH`。
+
+只要这三项日常检查全部符合预期，就说明您的 Mihomo 规则分流架构已经达到生产级稳定水准。若后续遇到特殊域名异常，可继续查阅 [订阅与 DNS 异常排查](/troubleshooting/subscription-and-dns/) 补充完善。

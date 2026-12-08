@@ -1,0 +1,78 @@
+---
+title: "Windows、macOS、Android、iPhone 与 iPad 全平台代理配置指南"
+description: "按操作系统分类整理的网络代理设置教程，涵盖 Windows 系统代理与 TUN、macOS 权限授权、Android 后台保活、iPhone 与 iPad 分流配置及常见问题。"
+category: "tutorials"
+answerFirst: "不同操作系统的网络接管机制与权限要求各不相同：Windows 与 macOS 桌面端推荐使用 Clash Verge Rev 或 Mihomo Party，通过“系统代理”接管浏览器或“TUN 模式”接管终端命令行；Android 推荐 Clash Meta for Android 或 v2rayNG 并需关闭省电后台限制；iPhone 与 iPad 推荐使用 Shadowrocket 或 Stash 配合“配置（规则）”模式运行。"
+updatedAt: "2026-12-08"
+order: 2
+faq:
+  - question: "为什么手机连上节点后能正常上网，但电脑端同个订阅却连不上？"
+    answer: "最常见的原因是电脑系统时间不准（误差超过 60 秒导致 TLS 握手失败），或者电脑同时开启了系统代理与其他浏览器插件/企业 VPN 造成端口冲突。"
+  - question: "iPad 和 iPhone 使用同一个 Shadowrocket 账号可以共用吗？"
+    answer: "只要登录购买过 Shadowrocket 的同一个 Apple ID 即可在名下的 iPhone 与 iPad 上重复下载使用；机场订阅能否同时在线则取决于服务商的设备限制（本站收录的多家核心品牌如边缘节点、极连云、光年梯均不限同时在线设备数）。"
+---
+
+## 一、Windows 网络代理设置教程（Win 10 / Win 11）
+
+Windows 是桌面端使用机场服务最常见的平台，但在实际使用中常常遇到“浏览器能打开，命令行和桌面软件却连不上”的情况。
+
+1. **客户端选择**：建议安装 [Clash Verge Rev](/clients/clash-verge-rev/) 或 Mihomo Party（切勿使用已停更的旧版 Clash for Windows）。
+2. **常规网页模式（系统代理）**：在客户端开启「系统代理」开关，Windows 会自动将系统的 HTTP/HTTPS 代理指向本地 `127.0.0.1:7897`。Chrome、Edge 等现代浏览器会自动遵循该设置。
+3. **全局/开发模式（TUN 虚拟网卡）**：如果您需要使用 Git、Docker、Python `pip`、Node `npm` 或桌面版 AI 客户端，需在设置中安装并启用「服务模式（Service Mode）」，随后开启 **TUN 模式**。
+4. **Windows 避坑检查**：
+   - 关闭 Windows「设置 → 网络和 Internet → 代理」中的“使用设置脚本（PAC）”残留，防止与客户端冲突。
+   - 若关闭代理软件后发现国内网页打不开，通常是因为软件异常退出未清理系统代理，只需手动关闭 Windows 系统代理开关或重启客户端后再正常退出即可。
+
+## 二、macOS 网络代理设置教程（Intel / Apple Silicon）
+
+macOS 对网络权限和系统代理的管理比 Windows 更加规范，但也存在独有的权限与芯片架构差异：
+
+1. **区分芯片架构**：M1/M2/M3/M4 系列芯片 Mac 请下载 `aarch64` / `arm64` 版本安装包；老款 Intel Mac 请选择 `x64` 版本。
+2. **首次启动安全提示**：从 GitHub 下载开源客户端后，若系统提示“已损坏”或“无法验证开发者”，可在终端执行解除隔离属性命令或前往「系统设置 → 隐私与安全性」底部点击「仍要打开」。
+3. **系统代理与 TUN 授权**：在 macOS 上开启 TUN 模式时，系统会弹窗请求输入 Mac 开机登录密码，用于授权创建 `utun` 虚拟网络接口。
+4. **注意关闭冲突开关**：如果您在 Mac Safari 中发现开启了 iCloud 专用代理（Private Relay），建议在机场代理运行时保持规则清晰，若遇到国内网站加载缓慢可排查是否与专用代理冲突。
+
+## 三、Android（安卓手机与平板）客户端教程
+
+安卓端生态开放，软件选择多，但国产定制系统（如 HyperOS、HarmonyOS、ColorOS、OriginOS）的后台杀进程机制是导致断流的首要原因：
+
+1. **客户端选型**：
+   - **Clash Meta for Android / FlClash**：直接支持机场 Clash YAML 订阅以及 VLESS、Hysteria 2 等新协议，界面直观，适合绝大多数用户。
+   - **v2rayNG**：经典轻量化通用客户端，支持通用 Base64 订阅，省电表现出色。
+2. **必须完成的系统设置（防断流）**：
+   - 在手机多任务界面**锁定**代理客户端卡片，防止一键清理内存时被误杀。
+   - 进入「应用信息 → 省电策略/电池优化」，将客户端设为 **「无限制（不优化）」**，并允许「自启动」与「后台网络访问」。
+3. **移动网络优化**：外出经常切换 5G 与 Wi-Fi 时，若出现切换瞬间卡顿，可在客户端尝试关闭“绕过局域网”以外的冲突设置或开启断线自动重连；线路上也可关注对蜂窝与 Wi-Fi 切换友好的方案（如 [神行加速](/brands/shenxing/)）。
+
+## 四、iPhone（iOS）与 iPad（iPadOS）网络配置指南
+
+苹果移动端所有代理软件均通过系统的 `NetworkExtension`（个人 VPN 通道）接口运行，权限高度统一且不会像桌面端那样残留系统代理死锁：
+
+1. **软件获取**：使用已购买过 [Shadowrocket（小火箭）](/clients/shadowrocket/) 或 Stash 的海外区 Apple ID，仅在 App Store 内登录下载。
+2. **iPhone 配置要点**：导入订阅后，将全局路由设置为 **「配置（Config）」**，并在设置中打开 **「按需连接（Connect On Demand）」**，避免锁屏后系统休眠断开隧道。
+3. **iPad 横屏与分屏办公要点**：iPadOS 与 iOS 操作逻辑完全一致，但在使用外接键盘进行分屏办公（如一边开文档、一边开 AI 工具）时，建议优先选用延迟稳定且不限同时在线设备数的专线品牌（如 [边缘节点](/brands/edge-node/)、[极连云](/brands/jilianyun/)、[速界](/brands/sujie/)），确保手机、iPad 与电脑三端同时在线互不挤占下线。
+
+## 五、全平台通用避坑检查表
+
+| 平台 | 首选客户端 | 核心注意事项 |
+| :--- | :--- | :--- |
+| Windows | Clash Verge Rev / Mihomo Party | 安装服务模式以开启 TUN；同步系统时间 |
+| macOS | Clash Verge Rev / Mihomo Party | 选对 Apple Silicon (`aarch64`) 或 Intel (`x64`) |
+| Android | Clash Meta for Android / v2rayNG | 电池优化设为无限制并锁定后台任务 |
+| iPhone / iPad | Shadowrocket / Stash | 仅在 App Store 登录海外 ID；路由选「配置」 |
+
+更多排错实操请阅读：[节点全部超时排查清单](/troubleshooting/node-timeout/) 与 [订阅导入与 DNS 异常排查](/troubleshooting/subscription-and-dns/)。
+
+
+## 六、多设备共用同一订阅时的协同建议
+
+对于同时在 Windows 电脑、MacBook、iPhone 与 iPad 上工作的用户而言，跨平台体验的顺畅度取决于两件事：
+
+1. **确认服务商设备并发政策**：部分低价小机场限制同时只能有 2–3 台设备在线，一旦超出就会互相踢下线或触发风控；而本站收录的核心推荐品牌（[边缘节点](/brands/edge-node/)、[极连云](/brands/jilianyun/)、[光年梯](/brands/guangnianti/)）以及品牌库中的 [速界](/brands/sujie/)、[快狸](/brands/kuaili/) 均明确不限制同时在线设备数（[大佬云](/brands/dalaoyun/) 也明确支持家庭多端并发），非常适合多设备办公与家庭成员共享。
+2. **统一客户端规则认知**：桌面端与移动端尽量统一采用 **Rule（规则分流）** 模式，避免某一台设备误开全局模式把国内高码率视频流量全部走代理消耗配额。
+3. **遇到单一平台连不上时的交叉测试**：如果电脑连不上而手机正常，首先核对电脑系统时间与浏览器扩展冲突；如果手机移动网络连不上而 Wi-Fi 正常，检查手机省电后台限制或切换非 UDP 协议节点。更多细节可查看 [全站常见问题 FAQ](/faq/)。
+
+
+## 七、全平台配置后的日常验收方法
+
+完成任意平台客户端配置后，建议花 30 秒做三项基础验收：第一，打开国内常见网站确认直连秒开且速度未受影响；第二，在客户端日志或连接监控面板确认海外请求确实命中了代理节点策略组；第三，打开浏览器访问目标海外页面验证连通性。三步确认无误后，即可放心投入日常办公与学习使用。

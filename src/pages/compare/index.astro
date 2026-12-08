@@ -1,0 +1,95 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { AIRPORTS } from '../../data/airports';
+import { BILLING_CYCLE_LABELS, BILLING_CYCLE_ORDER } from '../../config/site';
+import { buildBreadcrumbSchema } from '../../utils/seo';
+import { ExternalLink } from '@lucide/astro';
+
+const breadcrumbs = [
+  { label: '首页', href: '/' },
+  { label: '套餐价格中心' },
+];
+
+const plansByCycle = BILLING_CYCLE_ORDER.map((cycle) => ({
+  cycle,
+  label: BILLING_CYCLE_LABELS[cycle],
+  rows: AIRPORTS.flatMap((brand) =>
+    brand.plans
+      .filter((p) => p.billingCycle === cycle)
+      .map((plan) => ({ brand, plan }))
+  ),
+}));
+---
+
+<BaseLayout
+  title="机场套餐价格中心：五周期静态对照表"
+  description="机场翻（jichangfan.blog）全站五周期套餐价格对比中心，严格按月付、季付、半年付、年付、一次性分类展示 12 家机场套餐。"
+  schemas={[buildBreadcrumbSchema(breadcrumbs)]}
+>
+  <div class="w-[94%] max-w-[1500px] mx-auto py-6 sm:py-8 space-y-6">
+    <Breadcrumb items={breadcrumbs} />
+    <header>
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900">全站五周期机场套餐价格中心</h1>
+      <p class="text-[15px] text-slate-600 mt-2">
+        严格按「月付 → 季付 → 半年付 → 年付 → 一次性」独立展示各品牌真实标价与流量配额，绝不将年付折算冒充月付价格。
+      </p>
+    </header>
+
+    <div class="space-y-8">
+      {plansByCycle.map((group) => (
+        <section id={group.cycle} class="jcf-card overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="text-[17px] font-bold text-slate-900 m-0">{group.label}套餐（{group.rows.length} 项）</h2>
+            <span class="text-[12.5px] text-slate-500">静态事实对照</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+              <thead>
+                <tr class="bg-slate-50/70 border-b border-slate-200 text-slate-700">
+                  <th class="py-3 px-4 font-semibold">品牌</th>
+                  <th class="py-3 px-4 font-semibold">套餐名称</th>
+                  <th class="py-3 px-4 font-semibold">明确标价</th>
+                  <th class="py-3 px-4 font-semibold">周期流量</th>
+                  <th class="py-3 px-4 font-semibold">流量倍率</th>
+                  <th class="py-3 px-4 font-semibold">线路类型</th>
+                  <th class="py-3 px-4 font-semibold">优惠码</th>
+                  <th class="py-3 px-4 font-semibold text-right">官方入口</th>
+                </tr>
+              </thead>
+              <tbody>
+                {group.rows.map(({ brand, plan }) => (
+                  <tr class="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/50">
+                    <td class="py-3 px-4 whitespace-nowrap">
+                      <a href={`/brands/${brand.slug}/`} class="flex items-center gap-2 font-bold text-slate-900 hover:text-blue-600">
+                        <img src={brand.logo} alt={`${brand.name} Logo`} width="24" height="24" class="w-6 h-6 rounded object-contain shrink-0" />
+                        <span>{brand.name}</span>
+                      </a>
+                    </td>
+                    <td class="py-3 px-4 font-medium text-slate-900 whitespace-nowrap">{plan.planName}</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                      ¥{plan.price}
+                      {plan.discountedPrice && (
+                        <span class="ml-1 text-[12px] font-medium text-emerald-700">（折后 ¥{plan.discountedPrice}）</span>
+                      )}
+                    </td>
+                    <td class="py-3 px-4 text-slate-700 whitespace-nowrap">{plan.traffic}</td>
+                    <td class="py-3 px-4 text-slate-600">{plan.trafficMultiplier}</td>
+                    <td class="py-3 px-4 text-slate-700 whitespace-nowrap">{brand.routeType}</td>
+                    <td class="py-3 px-4 font-mono font-bold text-blue-700">{brand.promoCode}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                      <a href={brand.registerUrl} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-medium">
+                        <span>官方入口</span>
+                        <ExternalLink class="w-3.5 h-3.5" />
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

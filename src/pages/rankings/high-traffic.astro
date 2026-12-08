@@ -1,0 +1,19 @@
+---
+import RankingLayout from '../../layouts/RankingLayout.astro';
+---
+
+<RankingLayout
+  title="2026 大流量机场排行榜"
+  description="面向重度下载、高清流媒体与团队多设备需求的大流量机场榜单。"
+  answerFirst="大流量机场榜关注每月提供 300GB–1TB 以上高配额，或提供大容量不限时流量包的方案，并重点核对高带宽节点的流量倍率。"
+  currentSlug="high-traffic"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '机场排行榜', href: '/rankings/' }, { label: '大流量机场榜' }]}
+  criteria={[
+    '高流量档位套餐的折合单位成本',
+    '节点流量倍率（是否普遍保持 1x 扣费）',
+    '多设备同时在线支持数',
+  ]}
+  faqs={[
+    { question: '大流量需求选月付大包还是不限时按量包？', answer: '每月稳定消耗数百 GB 选月付大流量更划算；若只是偶尔集中下载大文件，不限时按量包更灵活。' },
+  ]}
+/>

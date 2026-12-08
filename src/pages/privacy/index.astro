@@ -1,0 +1,14 @@
+---
+import TrustPageLayout from '../../layouts/TrustPageLayout.astro';
+import { SITE } from '../../config/site';
+---
+
+<TrustPageLayout
+  title="隐私政策"
+  description={`${SITE.name}（${SITE.domain}）隐私政策说明。`}
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '隐私政策' }]}
+>
+  <p>{SITE.name}（{SITE.domain}）为纯静态内容门户，不要求用户注册账号或收集敏感个人身份信息。</p>
+  <h2>站内搜索与本地存储</h2>
+  <p>本站使用 Pagefind 在您的浏览器本地完成静态索引检索，搜索关键词不会上传至第三方用户画像系统。</p>
+</TrustPageLayout>

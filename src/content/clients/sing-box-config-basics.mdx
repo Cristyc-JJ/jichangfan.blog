@@ -1,0 +1,252 @@
+---
+title: "sing-box 配置文件入门教程：JSON 结构解析、Inbounds/Outbounds 与路由规则实战"
+description: "零基础系统学习新一代通用代理平台 sing-box 的 JSON 配置文件结构，全面拆解 log、dns、inbounds、outbounds、route 与 experimental 六大核心区块，对比 Mihomo 配置差异并附常见 JSON 报错排查指南。"
+category: "clients"
+answerFirst: "sing-box 采用严谨的 JSON 格式作为原生配置文件（不支持注释和末尾多余逗号），整个文件由 log、dns、inbounds（入站接收端）、outbounds（出站节点与策略）、route（路由分流规则）以及 experimental（控制面板与缓存）六大核心对象组成。日常使用中可通过官方图形客户端、Hiddify 或 Karing 自动加载转换机场订阅，进阶用户掌握其 JSON 结构后可实现极低内存占用的跨平台统一部署。"
+updatedAt: "2026-12-08"
+order: 20
+faq:
+  - question: "为什么我把机场的 Clash 订阅直接放进 sing-box 官方客户端提示无法识别？"
+    answer: "因为机场最常提供的 Clash 订阅是 YAML 格式（专供 Mihomo 内核使用），而 sing-box 内核只认自己的结构化 JSON 格式配置文件。如果机场后台没有直接提供「sing-box 订阅」，您需要使用内置订阅格式转换能力的图形客户端（如 Hiddify、Karing、NekoBox），或者使用 Sub-Store 等订阅转换工具将 Clash 链接转为 sing-box JSON 后再导入。"
+  - question: "手写或修改 sing-box 的 config.json 时总是报错，最容易忽略的语法问题是什么？"
+    answer: "JSON 语法比 YAML 更死板，新手最常踩的两个坑是：第一，在最后一项后面多留了一个逗号（尾随逗号在标准 JSON 里是非法的）；第二，像写代码一样在 JSON 文件里写了 // 或 # 注释。官方 sing-box 内核严格遵循标准 JSON，写完后建议先用在线校验工具或命令 sing-box check -c config.json 检查一遍。"
+  - question: "sing-box 1.8 及以后版本在规则和 DNS 上有哪些最重要的新变化需要留意？"
+    answer: "新版 sing-box 已经逐步淘汰了旧式的内嵌 GeoIP/GeoSite 大文件，全面转向轻量化、按模块加载的远程规则集（rule_set，`.srs` 二进制格式），同时在路由中强烈推荐使用 action: hijack-dns 与 action: sniff 路由动作（Route Actions）来替代早年繁琐的入站嗅探配置，内存占用进一步大幅降低。"
+---
+
+## 一、认识 sing-box 配置文件的全局结构
+
+在前面的指南中，我们介绍过 [sing-box 核心与图形生态](/clients/sing-box/)。作为目前与 [Mihomo](/clients/mihomo/) 齐名的现代开源代理平台，sing-box 用 Go 语言从零设计，把所有协议与网络引擎彻底统一，尤其在嵌入式设备、软路由、Linux 服务器与高续航移动端上拥有极佳的内存表现。
+
+与 Mihomo 使用缩进敏感的 YAML 不同，sing-box 的原生配置文件通常命名为 `config.json`，采用标准 **JSON 格式**。整个文件就像六个分工明确的大抽屉，最顶层结构固定如下：
+
+```json
+{
+  "log": {},
+  "dns": {},
+  "inbounds": [],
+  "outbounds": [],
+  "route": {},
+  "experimental": {}
+}
+```
+
+如果您平时习惯了在桌面端使用 [Clash Verge Rev](/clients/clash-verge-rev/) 配合 [边缘节点](/brands/edge-node/) 或 [光年梯](/brands/guangnianti/)，用下面这张对照表可以一秒建立对 sing-box 结构的映射认知：
+
+| sing-box JSON 顶层字段 | 对应 Mihomo YAML 中的概念 | 核心职责说明 |
+| :--- | :--- | :--- |
+| **`log`** | `log-level` | 控制日志输出级别（如 `info`、`warn`、`error`）和时间戳格式 |
+| **`dns`** | `dns` | 定义上游国内/海外 DNS 服务器地址、Fake-IP 网段及域名分流规则 |
+| **`inbounds`** | `mixed-port` + `tun` | 定义软件如何从本地接收流量（例如开启本地混合端口或虚拟网卡 `tun`） |
+| **`outbounds`** | `proxies` + `proxy-groups` | 把具体机场服务器节点与策略组（`selector`、`urltest`）统统放在这里 |
+| **`route`** | `rules` + `rule-providers` | 定义从上到下的分流路由规则、规则集以及嗅探/DNS 劫持动作 |
+| **`experimental`** | `external-controller` / `profile` | 启用 Clash API 兼容面板（如 Yacd / MetaCubeXD）与缓存存储（`cache_file`） |
+
+## 二、一份完整的 sing-box 现代入门配置模板（可直接参考结构）
+
+下面是一份精简但结构完整、采用现代 `rule_set`（`.srs` 二进制规则集）与 `route.rules` 动作语法的 sing-box 核心 JSON 结构示例（适用于 1.11+ 现代语法思路，实际部署前请替换其中的节点凭据）：
+
+```json
+{
+  "log": {
+    "level": "info",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "tag": "dns_proxy",
+        "address": "https://1.1.1.1/dns-query",
+        "detour": "节点选择"
+      },
+      {
+        "tag": "dns_direct",
+        "address": "223.5.5.5",
+        "detour": "direct"
+      }
+    ],
+    "rules": [
+      {
+        "outbound": "any",
+        "server": "dns_direct"
+      },
+      {
+        "rule_set": "geosite-cn",
+        "server": "dns_direct"
+      }
+    ],
+    "final": "dns_proxy",
+    "independent_cache": true
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 7897
+    },
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": ["172.18.0.1/30"],
+      "auto_route": true,
+      "strict_route": true
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "selector",
+      "tag": "节点选择",
+      "outbounds": ["自动选择", "香港节点-Hy2", "新加坡节点-VLESS", "direct"]
+    },
+    {
+      "type": "urltest",
+      "tag": "自动选择",
+      "outbounds": ["香港节点-Hy2", "新加坡节点-VLESS"],
+      "url": "https://www.gstatic.com/generate_204",
+      "interval": "5m",
+      "tolerance": 50
+    },
+    {
+      "type": "hysteria2",
+      "tag": "香港节点-Hy2",
+      "server": "hk.example.com",
+      "server_port": 8443,
+      "password": "your-hy2-password",
+      "tls": {
+        "enabled": true,
+        "server_name": "hk.example.com"
+      }
+    },
+    {
+      "type": "vless",
+      "tag": "新加坡节点-VLESS",
+      "server": "sg.example.com",
+      "server_port": 443,
+      "uuid": "00000000-0000-0000-0000-000000000000",
+      "flow": "xtls-rprx-vision",
+      "tls": {
+        "enabled": true,
+        "server_name": "learn.microsoft.com",
+        "utls": {
+          "enabled": true,
+          "fingerprint": "chrome"
+        },
+        "reality": {
+          "enabled": true,
+          "public_key": "your-public-key",
+          "short_id": "abcd"
+        }
+      }
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
+    }
+  ],
+  "route": {
+    "rules": [
+      {
+        "action": "sniff"
+      },
+      {
+        "protocol": "dns",
+        "action": "hijack-dns"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "direct"
+      },
+      {
+        "rule_set": ["geosite-cn", "geoip-cn"],
+        "outbound": "direct"
+      }
+    ],
+    "rule_set": [
+      {
+        "tag": "geosite-cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs",
+        "download_detour": "节点选择"
+      },
+      {
+        "tag": "geoip-cn",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs",
+        "download_detour": "节点选择"
+      }
+    ],
+    "final": "节点选择",
+    "auto_detect_interface": true
+  },
+  "experimental": {
+    "cache_file": {
+      "enabled": true
+    },
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090"
+    }
+  }
+}
+```
+
+## 三、逐个拆解六大区块的核心设计理念
+
+看完上面的模板，您会发现 sing-box 的逻辑高度模块化，所有关联几乎全部通过 **`tag`（标签名）** 串联在一起：
+
+1. **用 `tag` 串联一切**：无论是入站口（`mixed-in`）、出站节点（`香港节点-Hy2`）、策略组（`节点选择`）还是 DNS 服务器（`dns_direct`），每一个对象都必须拥有自己独一无二的 `tag`。在路由规则或 DNS 路由中指定去向时，只要填写这个 `tag` 名字就行。如果两个出站对象不小心写了相同的 `tag`，内核在加载阶段就会直接报错并指出重复的标签名，方便迅速定位修改。
+2. **高度对称的 `inbounds` 与 `outbounds`**：
+   - `inbounds` 管流量怎么“进来”：您可以只开一个监听 `127.0.0.1:7897` 的 `mixed` 入站当作常规系统代理；也可以加上 `tun` 入站实现操作系统全流量底层接管。其中 `tun` 的 `strict_route: true` 能够防止部分应用绕过虚拟网卡造成泄露，如果遇到本地局域网打印或企业内网异常，可尝试将其改为 `false` 测试。
+   - `outbounds` 管流量怎么“出去”：在 sing-box 里，不仅是具体服务器节点（`hysteria2`、`vless`、`trojan`），就连“策略组（`selector`、`urltest`）”和“直连动作（`direct`）”也一并被抽象成了出站对象！这种统一设计让规则链路极其清晰。
+3. **精细的 DNS `detour`（分流指向）**：仔细看上面模板里的 `dns.servers`，`dns_proxy` 显式设置了 `"detour": "节点选择"`，意味着这个海外 DoH 查询会借由代理节点发出去；而 `dns_direct` 则设置了 `"detour": "direct"`，走本地宽带查询国内阿里 DNS `223.5.5.5`，避免国内域名解析绕去海外导致看视频变慢。千万不要把所有 DNS 服务器都指向同一个出站，否则极易出现要么海外解析被污染、要么国内网站慢如蜗牛的尴尬局面。
+4. **轻量化的 `rule_set` 二进制规则集**：通过 `format: "binary"` 引入 `.srs` 规则集，既可以在首次启动后由 `cache_file` 本地持久化缓存，又只把真正用到的域名与 IP 段加载进内存，非常适合路由器等内存吃紧的环境。
+
+关于 VLESS Reality、Hysteria 2 与 Trojan 等底层协议在配置里的参数差异，推荐进一步阅读 [主流代理协议技术解析](/knowledge/protocols-guide/) 与 [网络传输与路由原理](/knowledge/network-fundamentals/)。
+
+## 四、如何在命令行校验与运行 sing-box 配置
+
+如果您在 Linux 服务器、软路由或桌面终端手动编写并测试 `config.json`，千万不要直接跑起来就不管了，官方二进制提供了极其方便的预检命令：
+
+1. **执行语法与逻辑体检**：在终端运行以下命令：
+
+```bash
+sing-box check -c config.json
+```
+
+如果配置完全合法，终端会静默退出（返回码为 0）；如果有哪怕少了一个花括号、多了一个末尾逗号或者引用了不存在的 `tag`，它会精准输出出错的行号和字段名。
+
+2. **格式化美化缩进**：如果自己改动后缩进乱了，可以执行：
+
+```bash
+sing-box format -w -c config.json
+```
+
+它会自动帮你把 JSON 整理得整齐美观。
+
+3. **启动核心运行**：确认 check 通过后，执行：
+
+```bash
+sing-box run -c config.json
+```
+
+## 五、从 Clash 订阅过渡到 sing-box 的三种实用工作流
+
+很多用户已经购买了提供标准 Clash YAML 订阅的机场，但同时又想在手机端使用轻巧的 sing-box 官方应用，或者在软路由上运行原生 sing-box 核心。目前社区有三种成熟可靠的过渡方式：
+
+1. **使用内置自动转换的跨平台 GUI 客户端（最省心）**：例如 **Hiddify**、**Karing** 或 Android 端的 **NekoBox**。它们底层运行着真正的 sing-box 内核，但在订阅导入层内置了格式转换器：您只需直接把机场的 Clash 订阅或 Base64 链接粘贴进去，软件会自动帮您在后台生成合法的 sing-box `config.json` 并定时同步更新，完全不需要手写 JSON。
+2. **通过 Sub-Store 自建或托管订阅转换后端**：如果您有多家机场订阅、并且希望使用纯净的 **sing-box 官方客户端（SFA / SFI / SFW）**，可以利用开源订阅管理工具 Sub-Store，将多条 Clash 或通用订阅链接合并、过滤倍率后，直接输出一条标准的 sing-box JSON 订阅链接供官方客户端一键导入。
+3. **利用官方模板手动维护少量自建节点**：如果您平时主要使用少数几条自建服务器或固定线路，完全可以将本文第二节的精简模板保存为 `config.json`，仅替换其中的 `outbounds` 节点凭据后通过官方客户端导入本地文件即可长期稳定运行。
+
+## 六、初学 sing-box 配置文件的五大常见报错与排查
+
+| 报错关键词或现象 | 常见原因 | 正确排查修改办法 |
+| :--- | :--- | :--- |
+| **`invalid character '}' looking for beginning of object key string`** | 标准 JSON 不允许在数组或对象最后一项后面留有逗号（尾随逗号），或者不小心写了注释 | 检查报错行号前一行末尾是否多了一个 `,`，删掉末尾逗号并删除所有 `//` 注释 |
+| **`outbound not found: xxx` 或 `rule-set not found`** | 在 `route.rules` 或 `selector` 中引用的名称与节点 `tag` 拼写不一致 | 逐字核对两侧 `tag` 字符串（严格区分大小写与空格） |
+| **启动时卡在下载远程 `.srs` 规则集超时** | 规则集放在 GitHub 上，而 `download_detour` 配了 `direct` 导致本地网络无法直连拉取，或当前节点还没通 | 将 `rule_set` 中的 `download_detour` 指向代理策略组；首次也可先在开启了系统代理的环境下完成一次缓存下载 |
+| **使用旧教程写法后日志疯狂弹出 `deprecated` 警告** | 使用了老版本 sing-box 的 `inbound` 独立 `sniff` 字段或旧式 `geoip`/`geosite` 内置字段 | 改用现代推荐写法：在 `route.rules` 最顶部放置 `{"action": "sniff"}` 和 `{"protocol": "dns", "action": "hijack-dns"}`，并用 `rule_set` 替换旧字段 |
+| **所有节点均报超时或握手失败** | 节点配置里的 `uuid`、`public_key`、`short_id` 或服务器时间差有误 | 核对机场参数或服务商下发模板；确保系统时间误差小于 60 秒；若全盘超时可参照 [节点超时排查清单](/troubleshooting/node-timeout/) 与 [订阅及 DNS 故障排查](/troubleshooting/subscription-and-dns/) 定位链路问题 |
+
+如果您不想每次手动折腾几十上百行 JSON 文件，日常在电脑端依然可以优先选择对机场原装 YAML 兼容度最高的 [Clash Verge Rev](/clients/clash-verge-rev/)，或者在手机与跨平台设备上选用能够自动转换订阅的 Hiddify、Karing 等图形化套壳软件。而对于希望在软路由、树莓派或 Linux 服务器上追求极致轻量化与稳定性的极客用户而言，花二十分钟掌握这份 `config.json` 六大区块的联动逻辑，就是搭建长期可靠个人代理网关的最佳起点。

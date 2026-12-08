@@ -1,0 +1,28 @@
+/* 机场翻 (jichangfan.blog) 强制浅色视觉设计变量 — Light Editorial + Modern Data Portal */
+:root {
+  color-scheme: light;
+
+  --bg-canvas: #ffffff;
+  --bg-editorial: #fafbfd;
+  --bg-subtle: #f4f7fa;
+  --bg-mist: #eff5ff;
+
+  --text-heading: #0f172a;
+  --text-body: #334155;
+  --text-muted: #64748b;
+
+  --brand-primary: #2563eb;
+  --brand-hover: #1d4ed8;
+  --brand-mist-border: #bfdbfe;
+
+  --accent-cyan: #0891b2;
+  --accent-cyan-bg: #ecfeff;
+  --accent-orange: #ea580c;
+  --accent-orange-bg: #fff7ed;
+
+  --border-light: #e2e8f0;
+  --border-table: #cbd5e1;
+
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-dropdown: 0 10px 30px rgba(15, 23, 42, 0.08);
+}

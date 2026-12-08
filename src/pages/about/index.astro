@@ -1,0 +1,20 @@
+---
+import TrustPageLayout from '../../layouts/TrustPageLayout.astro';
+import { SITE } from '../../config/site';
+---
+
+<TrustPageLayout
+  title={`关于${SITE.name}`}
+  description={`了解${SITE.name}（${SITE.domain}）的品牌定位、服务范围与内容准则。`}
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '关于我们' }]}
+>
+  <p><strong>{SITE.name}（{SITE.enName}，{SITE.domain}）</strong>是一个专注于机场推荐、客观品牌评测、套餐静态对比与网络技术科普的中文内容门户。</p>
+  <h2>我们的定位与理念</h2>
+  <p>口号：<strong>「{SITE.slogan}」</strong>。我们致力于将分散的技术参数、线路差异与套餐条款整理为清晰、可核验的决策参考，同时建设长期可沉淀的客户端教程与网络知识库。</p>
+  <h2>内容与事实原则</h2>
+  <ul>
+    <li>坚持事实优先，不虚构未确认的品牌价格、测速成绩或运营时间。</li>
+    <li>套餐对比严格采用固定静态展示，统一按“月付 → 年付 → 一次性”排列。</li>
+    <li>所有结构化数据（Schema）严格与页面可见内容保持一致。</li>
+  </ul>
+</TrustPageLayout>

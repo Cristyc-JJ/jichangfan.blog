@@ -1,0 +1,212 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb, { type BreadcrumbItem } from '../components/Breadcrumb.astro';
+import BrandCard from '../components/BrandCard.astro';
+import { CORE_RECOMMENDED_AIRPORTS, DATABASE_AIRPORTS } from '../data/airports';
+import { RANKING_CATEGORIES, SITE } from '../config/site';
+import { buildBreadcrumbSchema, buildFaqSchema } from '../utils/seo';
+import { ArrowRight, ExternalLink, Info } from '@lucide/astro';
+
+interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  answerFirst: string;
+  currentSlug: string;
+  breadcrumbs: BreadcrumbItem[];
+  criteria: string[];
+  faqs: FaqItem[];
+  updatedAt?: string;
+}
+
+const {
+  title,
+  description,
+  answerFirst,
+  currentSlug,
+  breadcrumbs,
+  criteria,
+  faqs,
+  updatedAt = '2026-12-08',
+} = Astro.props;
+
+const itemListSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: title,
+  itemListElement: CORE_RECOMMENDED_AIRPORTS.map((brand) => ({
+    '@type': 'ListItem',
+    position: brand.recommendationOrder,
+    name: brand.name,
+    url: new URL(`/brands/${brand.slug}/`, SITE.url).toString(),
+  })),
+};
+
+const schemas: Record<string, unknown>[] = [buildBreadcrumbSchema(breadcrumbs), itemListSchema];
+if (faqs.length > 0) {
+  schemas.push(buildFaqSchema(faqs));
+}
+---
+
+<BaseLayout title={title} description={description} schemas={schemas}>
+  <div class="w-[94%] max-w-[1500px] mx-auto py-6 sm:py-8">
+    <Breadcrumb items={breadcrumbs} />
+
+    <header class="mb-6">
+      <div class="flex flex-wrap items-center gap-2 text-[12.5px] text-slate-500 mb-2">
+        <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium border border-blue-200">
+          排行榜专题
+        </span>
+        <span>更新日期：{updatedAt}</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900 leading-tight">{title}</h1>
+    </header>
+
+    <section class="jcf-answer-box p-4 sm:p-5 mb-6" aria-label="核心结论摘要">
+      <div class="text-[12.5px] font-bold text-blue-700 uppercase tracking-wider mb-1">Answer-First 核心导读</div>
+      <p class="text-[15px] text-slate-800 leading-relaxed m-0">{answerFirst}</p>
+    </section>
+
+    <!-- 8 大榜单横向切换 -->
+    <nav aria-label="榜单切换" class="flex items-center gap-2 overflow-x-auto pb-2 mb-6">
+      {RANKING_CATEGORIES.map((cat) => {
+        const active = cat.slug === currentSlug;
+        return (
+          <a
+            href={cat.href}
+            class:list={[
+              'shrink-0 px-3.5 py-2 rounded-lg text-[13.5px] font-medium border transition-colors whitespace-nowrap',
+              active
+                ? 'bg-blue-600 text-white border-blue-600'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300 hover:text-blue-600',
+            ]}
+          >
+            {cat.shortTitle}
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="rounded-xl border border-blue-200 bg-blue-50/60 px-4 py-3.5 text-[13.5px] text-slate-700 flex items-start gap-3 mb-8">
+      <Info class="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+      <p class="m-0 leading-relaxed">
+        <strong>展示口径说明：</strong>推荐顺位与客观性能实测相互独立。第一梯队固定呈现本站核心推荐顺位（1. 边缘节点、2. 极连云、3. 光年梯）；其余 9 家品牌按品牌库收录资料展示核心价格、流量与线路架构，不擅自赋予第四至第十二名评价排名。
+      </p>
+    </div>
+
+    <!-- 桌面端第一梯队核心推荐表 -->
+    <section class="hidden md:block jcf-card overflow-hidden mb-8" aria-label="第一梯队核心推荐">
+      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <h2 class="text-[16px] font-bold text-slate-900 m-0">第一梯队：核心推荐（1–3 名）</h2>
+        <span class="text-[12.5px] text-slate-500">固定静态展示</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+          <thead>
+            <tr class="bg-slate-50/70 border-b border-slate-200 text-slate-700">
+              <th class="py-3 px-4 font-semibold w-16">顺位</th>
+              <th class="py-3 px-4 font-semibold">品牌名称</th>
+              <th class="py-3 px-4 font-semibold">月付起步</th>
+              <th class="py-3 px-4 font-semibold">代表流量与倍率</th>
+              <th class="py-3 px-4 font-semibold">线路与协议</th>
+              <th class="py-3 px-4 font-semibold">参考优惠码</th>
+              <th class="py-3 px-4 font-semibold text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CORE_RECOMMENDED_AIRPORTS.map((brand) => (
+              <tr class="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/60">
+                <td class="py-3.5 px-4 font-bold text-blue-600">#{brand.recommendationOrder}</td>
+                <td class="py-3.5 px-4">
+                  <a href={`/brands/${brand.slug}/`} class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0">
+                      <img src={brand.logo} alt={`${brand.name} Logo`} width="28" height="28" class="w-full h-full object-contain" />
+                    </div>
+                    <div>
+                      <div class="font-bold text-slate-900">{brand.name}</div>
+                      <div class="text-[12px] text-blue-600 font-medium">{brand.recommendationBadge}</div>
+                    </div>
+                  </a>
+                </td>
+                <td class="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">
+                  ¥{brand.lowestMonthlyPrice}/月起
+                  <div class="text-[11.5px] font-normal text-slate-500">{brand.lowestMonthlyTraffic}</div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-700">
+                  <div>{brand.representativeTraffic}</div>
+                  <div class="text-[12px] text-slate-500">倍率：1x</div>
+                </td>
+                <td class="py-3.5 px-4 text-slate-700">
+                  <div class="font-medium">{brand.routeType}</div>
+                  <div class="text-[12px] text-slate-500">{brand.protocols.join(' / ')}</div>
+                </td>
+                <td class="py-3.5 px-4 font-mono font-bold text-blue-700">{brand.promoCode}</td>
+                <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                  <a href={`/brands/${brand.slug}/`} class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/70 text-slate-800 text-[13px] font-medium mr-2">
+                    <span>评测</span>
+                    <ArrowRight class="w-3.5 h-3.5" />
+                  </a>
+                  <a href={brand.registerUrl} target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[13px] font-medium">
+                    <span>官方入口</span>
+                    <ExternalLink class="w-3.5 h-3.5" />
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 移动端第一梯队卡片 -->
+    <section class="md:hidden space-y-4 mb-8" aria-label="移动端核心推荐">
+      {CORE_RECOMMENDED_AIRPORTS.map((brand) => (
+        <BrandCard brand={brand} variant={brand.recommendationOrder === 1 ? 'featured' : 'core'} />
+      ))}
+    </section>
+
+    <!-- 第二梯队：9 家品牌库完整资料卡片 -->
+    <section class="mb-10">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h2 class="text-xl font-bold text-slate-900">第二梯队：品牌数据库收录（9 家完整档案）</h2>
+        <a href="/compare/" class="text-[13.5px] font-semibold text-blue-600 hover:underline">前往 12 家套餐对比表 →</a>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {DATABASE_AIRPORTS.map((brand) => (
+          <BrandCard brand={brand} variant="database" />
+        ))}
+      </div>
+    </section>
+
+    <!-- 维度说明与 FAQ -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+      <section class="jcf-card p-5 sm:p-6">
+        <h2 class="text-[18px] font-bold text-slate-900 mb-3">本榜单关注维度与筛选口径</h2>
+        <ul class="space-y-2 text-[14.5px] text-slate-700 list-disc pl-5">
+          {criteria.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+        <div class="mt-4 pt-3 border-t border-slate-100 text-[13.5px]">
+          <a href="/methodology/" class="text-blue-600 hover:underline font-medium">查看完整评测与数据方法论 →</a>
+        </div>
+      </section>
+
+      <section class="jcf-card p-5 sm:p-6">
+        <h2 class="text-[18px] font-bold text-slate-900 mb-3">榜单常见问题 FAQ</h2>
+        <div class="space-y-4">
+          {faqs.map((faq) => (
+            <div class="border-b border-slate-100 pb-3 last:border-b-0 last:pb-0">
+              <h3 class="text-[14.5px] font-semibold text-slate-900 mb-1">{faq.question}</h3>
+              <p class="text-[13.5px] text-slate-600 leading-relaxed m-0">{faq.answer}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

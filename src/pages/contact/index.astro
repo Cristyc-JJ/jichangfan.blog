@@ -1,0 +1,17 @@
+---
+import TrustPageLayout from '../../layouts/TrustPageLayout.astro';
+import { SITE } from '../../config/site';
+---
+
+<TrustPageLayout
+  title="联系我们"
+  description={`联系 ${SITE.name}（${SITE.domain}）进行资料核对、内容纠错或常规咨询。`}
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '联系我们' }]}
+>
+  <p>如果您需要提交品牌官方资料更新、反馈文章勘误或进行常规事务沟通，请通过以下方式联系我们：</p>
+  <ul>
+    <li><strong>联系邮箱：</strong><code>{SITE.email}</code></li>
+    <li><strong>官方域名：</strong><code>{SITE.domain}</code></li>
+  </ul>
+  <p>如需针对具体页面内容提出修改建议，亦可参阅 <a href="/corrections/">内容纠错指引</a>。</p>
+</TrustPageLayout>

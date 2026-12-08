@@ -1,0 +1,63 @@
+---
+import { FOOTER_LEGAL_LINKS, SITE } from '../config/site';
+import BrandLogo from './BrandLogo.astro';
+---
+
+<footer class="mt-auto bg-white border-t border-slate-200">
+  <div class="w-[94%] max-w-[1500px] mx-auto py-10">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+      <!-- 第一栏：品牌介绍、网站定位、服务范围 -->
+      <div class="space-y-4">
+        <BrandLogo />
+        <p class="text-[14px] text-slate-600 leading-relaxed">
+          {SITE.slogan} 机场翻（{SITE.domain}）是一个专注于机场推荐、客观品牌评测、套餐静态对比与网络技术科普的中文内容门户。
+        </p>
+        <p class="text-[13px] text-slate-500 leading-relaxed">
+          服务范围：覆盖新手选购指南、多维度榜单参考、月付/年付/一次性套餐对照、客户端配置教程与常见故障排查。
+        </p>
+      </div>
+
+      <!-- 第二栏：核心导航、机场推荐、排行榜、品牌评测、套餐对比 -->
+      <div>
+        <h3 class="text-[14px] font-bold text-slate-900 uppercase tracking-wider mb-4">核心推荐与榜单</h3>
+        <ul class="space-y-2.5 text-[14px]">
+          <li><a href="/recommend/" class="text-slate-600 hover:text-blue-600 transition-colors">机场推荐总览</a></li>
+          <li><a href="/rankings/" class="text-slate-600 hover:text-blue-600 transition-colors">机场排行榜</a></li>
+          <li><a href="/rankings/value/" class="text-slate-600 hover:text-blue-600 transition-colors">性价比排行榜</a></li>
+          <li><a href="/rankings/stability/" class="text-slate-600 hover:text-blue-600 transition-colors">稳定性排行榜</a></li>
+          <li><a href="/brands/" class="text-slate-600 hover:text-blue-600 transition-colors">品牌深度评测</a></li>
+          <li><a href="/compare/" class="text-slate-600 hover:text-blue-600 transition-colors">套餐静态对比</a></li>
+          <li><a href="/budget/" class="text-slate-600 hover:text-blue-600 transition-colors">按预算选择</a></li>
+        </ul>
+      </div>
+
+      <!-- 第三栏：网络知识库、客户端教程、联系我们、常见问题 -->
+      <div>
+        <h3 class="text-[14px] font-bold text-slate-900 uppercase tracking-wider mb-4">知识库与支持</h3>
+        <ul class="space-y-2.5 text-[14px]">
+          <li><a href="/knowledge/" class="text-slate-600 hover:text-blue-600 transition-colors">网络知识库</a></li>
+          <li><a href="/clients/" class="text-slate-600 hover:text-blue-600 transition-colors">客户端教程</a></li>
+          <li><a href="/tutorials/" class="text-slate-600 hover:text-blue-600 transition-colors">使用教程</a></li>
+          <li><a href="/troubleshooting/" class="text-slate-600 hover:text-blue-600 transition-colors">故障排查</a></li>
+          <li><a href="/guides/" class="text-slate-600 hover:text-blue-600 transition-colors">机场选购指南</a></li>
+          <li><a href="/faq/" class="text-slate-600 hover:text-blue-600 transition-colors">常见问题 FAQ</a></li>
+          <li><a href="/contact/" class="text-slate-600 hover:text-blue-600 transition-colors">联系我们</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 底部：法务、纠错、更新记录与 Sitemap -->
+    <div class="mt-10 pt-6 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-slate-500">
+      <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
+        {FOOTER_LEGAL_LINKS.map((item) => (
+          <a href={item.href} class="hover:text-blue-600 transition-colors">
+            {item.label}
+          </a>
+        ))}
+      </div>
+      <p class="text-center sm:text-right">
+        © 2026 {SITE.name} ({SITE.domain}) · All Rights Reserved.
+      </p>
+    </div>
+  </div>
+</footer>

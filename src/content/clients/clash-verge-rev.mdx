@@ -1,0 +1,85 @@
+---
+title: "Clash Verge Rev 完整安装、订阅导入与 TUN 模式配置教程（2026）"
+description: "基于 Mihomo 内核的桌面端开源客户端 Clash Verge Rev 详细指南，涵盖下载安装、订阅导入更新、规则模式、系统代理、TUN 虚拟网卡、DNS 设置及无法连接排查。"
+category: "clients"
+answerFirst: "Clash Verge Rev 是目前 Windows、macOS 与 Linux 桌面端最主流的开源代理客户端，内置 Mihomo（原 Clash.Meta）内核，原生支持 VLESS、Trojan、Shadowsocks 与 Hysteria 2 等现代协议。新手只需从官方 GitHub Releases 下载对应架构安装包，导入机场提供的 Clash 订阅链接，并在设置中打开“系统代理”或“TUN 模式”配合“规则（Rule）”模式即可正常使用。"
+updatedAt: "2026-12-08"
+order: 1
+faq:
+  - question: "Clash Verge Rev 与已经停更的 Clash for Windows 有什么区别？"
+    answer: "Clash for Windows（CFW）已停止维护，其旧版内核不支持 VLESS Reality 与 Hysteria 2 等新协议；Clash Verge Rev 持续开源维护并内置最新 Mihomo 内核，安全性与协议兼容性全面领先。"
+  - question: "系统代理（System Proxy）和 TUN 模式应该选哪个？"
+    answer: "仅使用浏览器访问网页时开启系统代理即可；如果需要让终端命令行、Git、Docker 或桌面游戏客户端也走代理，建议开启 TUN 模式（虚拟网卡模式）。"
+  - question: "导入订阅时提示连接超时或 Fetch Error 怎么办？"
+    answer: "通常是本地网络拉取订阅域名受阻，或订阅链接中混入了多余空格。可先核对系统时间是否准确，或尝试在浏览器打开官网重新复制最新 Clash 订阅地址。"
+---
+
+## 一、Clash Verge Rev 是什么？为什么推荐作为桌面主力
+
+Clash Verge Rev 是一款基于 Rust（Tauri 框架）与 React 构建的跨平台桌面端网络代理图形界面客户端，底层默认集成 **Mihomo（原 Clash.Meta）** 内核。相比早期基于 Electron 且已停更的 Clash for Windows，Clash Verge Rev 具备内存占用更低、启动速度更快、原生支持现代抗封锁协议等显著优势。
+
+对于使用 **边缘节点（EdgeNova）**、**极连云（JiLianYun）** 或 **光年梯（Lightyear）** 的桌面端用户而言，Clash Verge Rev 能够完整兼容 Shadowsocks、Trojan、V2Ray（VMess/VLESS）以及 Hysteria 2 等全部主流协议，是目前 Windows 与 macOS 桌面平台最稳妥的客户端选择。
+
+| 核心特性 | Clash Verge Rev | 旧版 Clash for Windows |
+| :--- | :--- | :--- |
+| 维护状态 | 开源社区持续更新维护 | 已停止维护 |
+| 底层内核 | Mihomo（Clash.Meta） | 旧版 Clash Premium |
+| 协议支持 | SS / Trojan / VMess / VLESS / Hysteria 2 | 不支持 VLESS 与 Hysteria 2 |
+| 界面与内存 | Tauri 轻量原生外壳，占用低 | Electron 体积与内存占用较高 |
+| 适用系统 | Windows / macOS / Linux | 已不再推荐新装 |
+
+## 二、Clash Verge Rev 下载与安装步骤
+
+为避免下载到第三方篡改打包的恶意软件，请务必通过开源项目官方 GitHub Releases 页面获取安装包：
+
+1. **Windows 系统选型**：绝大多数个人台式机与笔记本为 64 位 x86 架构，应选择文件名包含 `x64-setup.exe` 的安装程序；如果使用的是高通骁龙处理器 Windows ARM 设备，则选择 `arm64-setup.exe`。安装时建议以默认路径或纯英文路径安装，避免部分系统权限导致虚拟网卡服务安装失败。
+2. **macOS 系统选型**：Apple Silicon（M1/M2/M3/M4 系列芯片）用户选择 `aarch64.dmg`；老款 Intel 芯片 Mac 用户选择 `x64.dmg`。首次打开若遇到 macOS 提示“无法验证开发者”，可前往「系统设置 → 隐私与安全性」中点击“仍要打开”。
+3. **Linux 系统选型**：Ubuntu / Debian 系可下载 `.deb` 包，Arch / 通用发行版可选择 `.AppImage`。
+
+## 三、导入机场订阅与定时更新设置
+
+成功购买支持标准 Clash 格式的机场套餐后，按以下步骤完成订阅导入：
+
+1. 登录机场服务商用户后台（例如 [边缘节点](/brands/edge-node/)、[极连云](/brands/jilianyun/) 或 [光年梯](/brands/guangnianti/)），在首页或仪表盘找到 **「一键导入 Clash」** 或 **「复制 Clash 订阅链接」**。
+2. 打开 Clash Verge Rev，点击左侧导航栏中的 **「订阅（Profiles）」**。
+3. 将复制好的订阅 URL 粘贴至顶部的订阅链接输入框，点击右侧 **「导入（Import）」** 按钮。
+4. 导入完成后，列表中会出现一个新的订阅配置文件卡片，**务必点击该卡片使其高亮选中**（出现选中边框或激活标记），这一步很多新手容易遗漏，未选中时内核不会加载任何节点。
+5. **配置自动更新**：点击该订阅卡片右上角菜单进入设置，建议将 `Update Interval（更新间隔）` 设为 `1440` 分钟（即每 24 小时自动更新一次），以便服务商调整中转入口 IP 时客户端能自动同步最新节点列表。
+
+## 四、节点选择、规则模式与策略组讲解
+
+切换到左侧 **「代理（Proxies）」** 页面后，可以看到上方模式切换栏与下方节点分组：
+
+- **规则模式（Rule，日常强烈推荐）**：客户端会根据订阅内置的分流规则自动判断目标域名归属——国内网站、网银、本地局域网直连（DIRECT），不消耗任何机场流量；海外网站、技术文档、AI 工具则自动通过代理节点转发。
+- **全局模式（Global）**：所有流量（包括国内视频和本地下载）全部强行经过代理节点，极易造成国内网站变慢并迅速耗尽月度流量，仅在排查特定分流规则遗漏时临时使用。
+- **直连模式（Direct）**：所有流量不走代理，相当于暂时旁路。
+
+在节点列表中，点击右上角的「延迟测试（闪电图标）」可以查看各地区节点响应时间。需要提醒的是：**延迟数值仅代表当前 TCP/URL-Test 握手往返时间，不直接等同于下载带宽**；使用 ChatGPT 等 AI 服务时，建议优先选择新加坡、日本或美国节点。
+
+## 五、系统代理（System Proxy）与 TUN 虚拟网卡模式
+
+在左侧 **「设置（Settings）」** 页面中，有两个最核心的接管开关：
+
+1. **系统代理（System Proxy）**：开启后，软件会修改操作系统的 HTTP/SOCKS 系统代理端口（默认通常为 `7897`）。绝大部分浏览器（Chrome、Edge、Safari）会自动遵循系统代理，但部分桌面客户端、游戏或终端命令行（Terminal / PowerShell / Git）默认不读取系统代理。
+2. **TUN 模式（虚拟网卡模式）**：开启后，Mihomo 内核会在操作系统底层创建一张虚拟网卡，直接接管所有三层/四层网络数据包。这意味着命令行 `curl`、`git clone`、`docker` 以及不遵循系统代理的桌面软件都能稳定走分流规则。
+   - **Windows 开启 TUN 注意事项**：首次开启 TUN 模式前，需在设置中找到「服务模式（Service Mode）」并点击安装/授权，随后重启客户端或重新打开 TUN 开关即可生效。
+   - **macOS 开启 TUN 注意事项**：首次开启会弹窗请求系统管理员密码用于提权启动核心服务，输入开机密码授权即可。
+
+## 六、自定义规则与 DNS 基础配置建议
+
+对于绝大多数普通用户，机场提供的订阅文件已经自带完善的规则与 DNS 配置，不建议随意修改底层参数。如果有以下进阶需求，可通过 Clash Verge Rev 的 **「配置覆写（Merge / Script）」** 功能安全微调，而不必担心下次更新订阅时被覆盖：
+
+- **自定义规则场景**：若发现某个海外工作域名在 Rule 模式下被误判为直连，可在覆写规则中添加 `DOMAIN-SUFFIX,example.com,PROXY`；若希望某个国内开发镜像源强制直连，可添加 `DOMAIN-SUFFIX,mirror.example.cn,DIRECT`。
+- **DNS 配置原则**：现代 Mihomo 订阅普遍采用 `fake-ip` 模式以提升本地解析响应速度并防止 DNS 污染；如果遇到某些特殊内网 VPN 或本地硬件管理页面无法打开，可检查 `fake-ip-filter` 列表或参考 [DNS 解析与分流原理](/knowledge/network-fundamentals/)。
+
+## 七、Clash Verge Rev 无法连接常见排查思路
+
+如果启用后依然无法打开海外网页，请按以下顺序快速定位：
+
+1. **检查系统时间误差**：TLS 与 VLESS/Trojan 握手要求本地系统时间与标准网络时间误差在 60 秒以内，请先在系统时间设置中执行“立即同步”。
+2. **确认是否关闭了冲突软件**：浏览器中安装的代理扩展（如 SwitchyOmega）或同时开启的其他加速器会抢占端口，建议先将其切换为“系统代理”或彻底退出。
+3. **测试更换协议或节点**：如果单个节点超时，在代理页签切换其他地区节点并重新测速；若全盘超时，参阅 [机场节点全部超时排查清单](/troubleshooting/node-timeout/) 与 [订阅导入和 DNS 故障指南](/troubleshooting/subscription-and-dns/)。
+
+## 八、总结与延伸阅读
+
+Clash Verge Rev 凭借活跃的社区维护与 Mihomo 内核支持，已经成为桌面端使用机场订阅的标准工具。掌握订阅导入、Rule 规则分流以及系统代理与 TUN 模式的差异后，配合支持 **1x 倍率** 的专线服务，即可获得长期稳定的桌面网络体验。更多进阶配置可阅读 [Mihomo 内核配置详解](/clients/mihomo/) 与 [通用订阅导入与管理指南](/tutorials/import-subscription/)。

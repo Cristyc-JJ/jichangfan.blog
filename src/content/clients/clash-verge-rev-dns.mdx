@@ -1,0 +1,124 @@
+---
+title: "Clash Verge Rev DNS 配置与 Fake-IP 原理解析（防污染、防泄漏与兼容性调优）"
+description: "深入浅出讲解 Clash Verge Rev 与 Mihomo 内核中的 DNS 解析流程，对比 Fake-IP 与 Redir-Host 差异，说明 nameserver、fallback 与 fake-ip-filter 调优方法，彻底解决 DNS 污染与内网打不开问题。"
+category: "clients"
+answerFirst: "现代机场（配合 Clash Verge Rev 的 Mihomo 内核）普遍默认启用增强模式「Fake-IP」：当本机请求域名时，内核立刻返回一个 198.18.0.0/16 虚拟 IP 给应用，再由远程节点直接完成海外域名解析，从而彻底杜绝本地 DNS 污染并显著加快网页首包速度。如果遇到校园网认证页、公司内网或某些网银安全控件异常，只需把对应域名加入「fake-ip-filter」即可兼顾速度与兼容性。"
+updatedAt: "2026-12-08"
+order: 14
+faq:
+  - question: "为什么开了 Clash Verge Rev 后，我用命令行 ping google.com 返回的是 198.18.0.x？这正常吗？"
+    answer: "完全正常，这正是 Fake-IP 模式正在工作！198.18.0.0/16 是专门用于网络测试的保留网段。Mihomo 内核通过返回这个虚拟 IP 并记住它与真实域名的映射关系，让浏览器和系统瞬间跳过漫长的本地跨国 DNS 等待，并在转发数据包时直接将域名交给节点解析。但注意，这也意味着用 ping 测试延迟时测到的只是本地虚拟网卡的响应（通常小于 1ms），不代表真实节点延迟。"
+  - question: "Fake-IP 模式和 Redir-Host 模式应该怎么选？"
+    answer: "日常使用强烈推荐维持机场默认的 Fake-IP 模式，它解析最快且最不容易出现 DNS 泄漏。只有当您同时使用极其复杂的企业内部多级内网、某些强依赖真实 IP 校验的特殊游戏或本地硬件直连工具，且不方便逐个添加 fake-ip-filter 时，才考虑临时切换为 Redir-Host 模式。"
+  - question: "开启系统代理或 TUN 后，浏览器打开海外网站提示“DNS_PROBE_FINISHED_NXDOMAIN”或网页转圈很久怎么办？"
+    answer: "通常是本地加密 DNS 服务器或默认基础 DNS（default-nameserver）被局部网络拦截导致超时，或者是系统网卡与浏览器内置的安全 DNS（DoH）产生冲突。建议先在浏览器设置中关闭“使用安全 DNS”，并在覆写配置里确保 default-nameserver 使用国内纯 IP 的可靠 DNS（如 223.5.5.5 和 119.29.29.29）。"
+---
+
+## 一、为什么代理环境下 DNS 是决定“快不快、稳不稳”的核心
+
+在日常排错中，超过一半看似“节点连不上”或“打开网页先卡五秒再突然弹出”的故障，罪魁祸首其实不在节点服务器本身，而在于 **DNS（域名系统）解析** 出了问题。简单来说，当您在浏览器输入一个网址时，电脑必须先问清楚“这个域名对应的 IP 地址是多少”，然后才能建立连接。
+
+如果在本地网络环境中直接用传统方法向运营商 DNS 查询海外网站，极易遭遇 **DNS 污染（返回虚假错误 IP）** 或 **DNS 泄漏（把本应隐私访问的海外域名记录暴露给了本地运营商 DNS）**。同时，如果为了判断一条规则（例如 `GEOIP,CN,DIRECT`）而先把所有域名都发往海外节点去解析，国内网站的 CDN 分配就会被错指到海外服务器（例如访问淘宝却被指派了美国的 CDN 节点），导致国内视频和图片下载变得奇慢无比。
+
+为了同时解决“防污染”、“不绕路”和“低延迟”三大难题，基于 Mihomo 内核的 [Clash Verge Rev](/clients/clash-verge-rev/) 内部构建了一套分流与异步解析兼具的现代 DNS 引擎。想从更底层的网络通信维度理解这个过程，建议结合阅读 [网络传输与 DNS 基础原理](/knowledge/network-fundamentals/)。
+
+## 二、Fake-IP 与 Redir-Host 两种增强模式深度对比
+
+在 Mihomo 的 `dns:` 配置区块中，`enhanced-mode` 只有两个可选值：**`fake-ip`** 与 **`redir-host`**。理解两者的工作差异，就能彻底明白很多看似诡异的现象。
+
+| 对比维度 | Fake-IP 模式（现代默认推荐） | Redir-Host 模式（传统模式） |
+| :--- | :--- | :--- |
+| **本地应用拿到的 IP** | 立即返回一个 `198.18.x.x` 保留网段假 IP | 等待 DNS 真实解析完后返回真实的物理 IP |
+| **域名到节点的传递** | 内核在本地记住假 IP 对应的真实域名，发给节点时直接附带域名让节点去远端解析 | 先本地/防污染查出真实 IP，部分规则需依靠 IP 归属或 Sniffer 还原域名 |
+| **网页首包打开速度** | **极快**！无需等海外 DNS 往返即可直接开始 TCP/TLS 握手 | **较慢**，必须等 DNS 查询结果返回后应用程序才开始发起实际连接 |
+| **DNS 泄漏风险** | 极低，海外域名根本不必向本地发起真实解析 | 若配置不当，容易向本地或第三方 DNS 发送敏感域名解析请求 |
+| **`ping` / 局域网兼容性** | `ping` 域名显示 `198.18.0.x`；少数依赖真实 IP 的应用需加过滤列表 | 所有软件均看到真实 IP，兼容性极佳 |
+
+正是因为 Fake-IP 省去了一轮跨国 DNS 往返的延迟，像 [边缘节点](/brands/edge-node/) 与 [光年梯](/brands/guangnianti/) 等现代机场下发的 Clash 订阅几乎全都默认开启了 `enhanced-mode: fake-ip`。
+
+## 三、拆解一份标准的 Mihomo DNS 核心配置结构
+
+如果您想通过 Clash Verge Rev 的「订阅 → 全局扩展配置（Merge）」自己检查或优化 DNS，看懂下面这几个关键字段就足够了：
+
+```yaml
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+  proxy-server-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  fallback:
+    - https://1.1.1.1/dns-query
+    - https://8.8.8.8/dns-query
+  fake-ip-filter:
+    - "*.lan"
+    - "*.local"
+    - "time.*.com"
+    - "ntp.*.com"
+    - "+.stun.*.*"
+    - "localhost.ptlogin2.qq.com"
+```
+
+每个核心字段的作用如下：
+
+1. **`default-nameserver`**：**只能填写纯 IP 地址**（如阿里 `223.5.5.5`、腾讯 `119.29.29.29`），千万不要在这里填加密域名（如 `https://dns.alidns.com`）。因为系统在解析后面那些加密 DoH 域名本身时，需要先找一个不靠域名就能连上的纯 IP DNS 引导起步。
+2. **`nameserver`**：主力解析服务器组。通常配置国内稳定快速的 DoH（DNS over HTTPS）服务器，确保国内域名能精确拿到距离您宽带运营商最近的本地 CDN 节点 IP，看国内高清视频绝不绕路。
+3. **`proxy-server-nameserver`**：专门用于解析**机场节点自身域名**的 DNS。比如节点服务器叫 `hk01.airport.com`，如果它去用了海外 DNS 反而容易解析失准，设置国内快速 DNS 能保证节点本身入口稳健解析。
+4. **`fallback`（或配合 `nameserver-policy`）**：当启用了防污染后备机制时，供海外未归类域名或对照校验使用的海外加密 DNS。
+5. **`fake-ip-filter`**：**最关键的兼容性白名单！** 凡是匹配到这个列表里的域名，即使当前处于 Fake-IP 模式，Mihomo 也会绕过假 IP 分配，老老实实通过真实 DNS 返回物理 IP。
+
+## 四、使用全局扩展配置安全调优 `fake-ip-filter` 与 DNS
+
+千万不要直接修改订阅源文件里的 `dns:` 区块，而是应当使用 Clash Verge Rev 的 **「全局扩展配置（Merge）」** 来无损追加：
+
+1. 打开 Clash Verge Rev，进入左侧 **「订阅（Profiles）」**，打开并编辑 **「全局扩展配置」**。
+2. 如果遇到某款国内游戏客户端（例如反作弊系统、联机大厅）、校园网认证网页（`auth.xxx.edu.cn`）、公司内网系统或者苹果/微信快捷登录在 Fake-IP 模式下报错无法连接，**不要急着关掉 Fake-IP**，而是按如下 YAML 格式把对应域名追加进 `fake-ip-filter`：
+
+```yaml
+dns:
+  fake-ip-filter:
+    - "+.lan"
+    - "+.local"
+    - "time.*.com"
+    - "ntp.*.com"
+    - "+.msftconnecttest.com"
+    - "+.msftncsi.com"
+    - "localhost.ptlogin2.qq.com"
+    - "+.weixin.qq.com"
+    # 以下为您自己补充的特殊内网或校园网认证域名
+    - "+.corp.internal"
+    - "portal.university.edu.cn"
+```
+
+*提示：在 YAML Merge 中，直接覆盖 `dns.fake-ip-filter` 可能会替换掉机场原配置里的内置过滤项，因此建议像上面这样把常见系统级基础条目（如局域网、NTP 时间同步、Windows 网络状态检测域名 `msftconnecttest.com`、QQ 本地快捷登录 `localhost.ptlogin2.qq.com`）一并保留在里面，或者使用 JS 扩展脚本执行数组追加 `push`。*
+
+3. **解决 Windows 网络图标显示“无 Internet 访问”小地球**：很多用户开启 TUN 与 Fake-IP 后，发现虽然上网正常，但右下角 Wi-Fi 图标却变成了一个小地球或黄色感叹号，部分微软商店应用因此拒绝联网。这往往是因为微软用来检测网络连通性的 `dns.msftncsi.com` 和 `www.msftconnecttest.com` 被分配了假 IP。只要把这两个域名加入上述 `fake-ip-filter` 列表中，网络状态图标就会立刻恢复正常。
+4. **关闭浏览器内置“安全 DNS（DoH）”避免双重冲突**：打开 Chrome 或 Edge 的「设置 → 隐私与安全性 → 安全」，检查「使用安全 DNS」开关。如果它被开启并指向了 Cloudflare 等海外 DoH，浏览器会在发给 Clash Verge Rev 之前自己偷偷试图解析域名，导致在部分网络环境下出现超长等待或规则识别失效。**在桌面代理客户端运行时，建议关闭浏览器自带的 DoH，全部统一交由 Clash Verge Rev 接管解析**。
+
+## 五、常见 DNS 异常现象与排错对照表
+
+| 故障现象 | 常见原因 | 推荐修复步骤 |
+| :--- | :--- | :--- |
+| **海外网页全部提示无法解析域名（NXDOMAIN）** | `default-nameserver` 被写成了域名而不是 IP，或者本地运营商屏蔽了所用的境外 DNS 端口 | 核对配置确认 `default-nameserver` 为 `223.5.5.5` 等纯 IP；关闭浏览器安全 DNS |
+| **国内某软件（如网银、公司内网、校园网认证）在开启 TUN 后打不开** | 该软件校验真实物理 IP，无法处理 `198.18.x.x` 虚拟 IP | 将该服务域名加入 `fake-ip-filter` 后重启连接；或临时切至 `redir-host` 模式验证 |
+| **测出 DNS 泄漏（DNS Leak Test 出现本地运营商 IP）** | 在 `system proxy` 模式下使用了非接管 DNS 的浏览器，或机场配置未启用 `dns.enable: true` | 在隐私检测前开启 **TUN 模式**（配合 `dns-hijack: any:53`），同时关闭浏览器的安全 DNS 与 WebRTC 泄漏 |
+| **开启代理后 `git` 或 `curl` 解析出 `198.18.0.x` 但依然超时** | 本机没有开启 TUN 模式，却因为残留了其他软件的假 IP 缓存，或者系统 DNS 缓存未清理 | Windows 管理员运行 `ipconfig /flushdns` 清理系统 DNS 缓存；确认开启了 TUN 或正确配置了终端代理环境变量 |
+
+## 六、在多设备与复杂网络下验证 DNS 解析是否生效
+
+完成 DNS 配置或微调 `fake-ip-filter` 之后，如何确认它真的按预期工作，而不是在悄悄走本地运营商泄漏出去呢？您可以通过以下三步完成快速验证：
+
+1. **检查 Clash Verge Rev 实时连接记录**：打开左侧 **「连接（Connections）」** 页面，然后在浏览器访问一个海外网站（如 `youtube.com`）和一个国内网站（如 `bilibili.com`）。如果列表里的连接记录全部清晰显示为**域名字符串**而不是一串纯数字 IP 地址，说明客户端已成功拦截并接管了应用的域名解析过程。
+2. **使用在线 DNS 泄漏测试网站校验**：在浏览器访问公开的 DNS Leak Test 网页并点击标准测试（Standard Test）。如果在规则模式下显示的 DNS 出口归属地为您当前所选的香港、日本或新加坡节点所在地，且没有出现中国电信、中国联通或移动的本地省市 DNS 地址，即证明海外域名不存在 DNS 泄漏风险。
+3. **验证内网与 `fake-ip-filter` 放行效果**：打开终端命令行尝试 `ping` 您刚刚加入 `fake-ip-filter` 的公司内网域名或校园网认证地址。如果返回的不再是 `198.18.0.x` 虚拟地址，而是实际的内网私有 IP（例如 `10.x.x.x` 或 `172.16.x.x`），同时海外域名依然返回 `198.18.x.x`，说明您的精细化 DNS 白名单已经精准生效。
+
+如果您在调整后依然遇到订阅拉取失败或全局域名异常，请进一步阅读 [订阅导入与 DNS 故障专题排查](/troubleshooting/subscription-and-dns/)，或者返回 [节点超时排查手册](/troubleshooting/node-timeout/) 核对线路可用性。

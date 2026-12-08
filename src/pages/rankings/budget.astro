@@ -1,0 +1,19 @@
+---
+import RankingLayout from '../../layouts/RankingLayout.astro';
+---
+
+<RankingLayout
+  title="2026 低价机场排行榜"
+  description="低月费入门门槛、适合学生及轻度查询需求的便宜机场榜单模板。"
+  answerFirst="低价机场榜聚焦入门月费门槛较低、且提供合规清晰套餐规则的服务方案，适合轻度网页查阅与低成本试错，但需合理预期高峰期带宽上限。"
+  currentSlug="budget"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '机场排行榜', href: '/rankings/' }, { label: '低价机场榜' }]}
+  criteria={[
+    '月付入门价格门槛',
+    '是否强制长周期捆绑销售',
+    '基础网页与常规资料访问可用性',
+  ]}
+  faqs={[
+    { question: '低价机场需要注意什么风险？', answer: '避免一次性购买数年超低价套餐，优先按月付费以控制资金风险。' },
+  ]}
+/>

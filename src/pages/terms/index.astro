@@ -1,0 +1,16 @@
+---
+import TrustPageLayout from '../../layouts/TrustPageLayout.astro';
+import { SITE } from '../../config/site';
+---
+
+<TrustPageLayout
+  title="服务条款"
+  description={`${SITE.name}（${SITE.domain}）网站使用与服务条款。`}
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '服务条款' }]}
+>
+  <p>访问与使用 {SITE.name}（{SITE.domain}）即表示您理解并同意以下条款：</p>
+  <ul>
+    <li>本站提供的指南、教程与静态套餐对照仅供信息参考，请在使用前自行核对目标服务商的最新官方条款。</li>
+    <li>未经授权，禁止恶意抓取、镜像或冒用 {SITE.name} 品牌名义发布虚假信息。</li>
+  </ul>
+</TrustPageLayout>

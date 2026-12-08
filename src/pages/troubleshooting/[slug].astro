@@ -1,0 +1,29 @@
+---
+import { getCollection, render } from 'astro:content';
+import ArticleDocLayout from '../../layouts/ArticleDocLayout.astro';
+
+export async function getStaticPaths() {
+  const items = await getCollection('troubleshooting');
+  return items.map((entry) => ({ params: { slug: entry.id }, props: { entry, all: items } }));
+}
+
+const { entry, all } = Astro.props;
+const { Content, headings } = await render(entry);
+const sidebarLinks = all
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((i) => ({ title: i.data.title, href: `/troubleshooting/${i.id}/` }));
+---
+
+<ArticleDocLayout
+  title={entry.data.title}
+  description={entry.data.description}
+  answerFirst={entry.data.answerFirst}
+  updatedAt={entry.data.updatedAt}
+  sectionTitle="故障排查"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '故障排查', href: '/troubleshooting/' }, { label: entry.data.title }]}
+  sidebarLinks={sidebarLinks}
+  headings={headings}
+  faqs={entry.data.faq}
+>
+  <Content />
+</ArticleDocLayout>

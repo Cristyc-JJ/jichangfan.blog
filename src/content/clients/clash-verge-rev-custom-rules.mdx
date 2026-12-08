@@ -1,0 +1,111 @@
+---
+title: "Clash Verge Rev 自定义规则配置教程：使用 Merge 与 Script 永久保留分流设置"
+description: "详解如何在 Clash Verge Rev 中通过全局扩展配置（Merge）与扩展脚本（Script）安全添加自定义直连、代理和广告拦截规则，确保每次更新机场订阅都不丢失个人规则。"
+category: "clients"
+answerFirst: "在 Clash Verge Rev 中添加自定义规则时，千万不要直接修改订阅卡片的原始文件，否则下次更新订阅就会被覆盖清空。正确做法是在「订阅（Profiles）」页面创建并启用「全局扩展配置（Merge）」或右键单份订阅编辑其专属扩展配置，通过 prepend-rules 字段把自定义域名、IP 网段或进程直连/代理规则插入到原规则最前面。"
+updatedAt: "2026-12-08"
+order: 13
+faq:
+  - question: "prepend-rules 和 append-rules 在配置覆写里有什么区别？"
+    answer: "Mihomo 规则是从上到下逐条匹配的。prepend-rules 会把您写的规则插在原订阅所有规则的最前面，优先级最高（适合覆盖机场原本错误的判断）；append-rules 则插在原订阅规则最后面，但注意如果原订阅末尾已有 MATCH 兜底规则，append-rules 排在 MATCH 后面就会永远不生效，因此自定义规则绝大多数情况都应使用 prepend-rules。"
+  - question: "如何让某个特定网站固定走“美国”节点，而不是跟随“节点选择”主组？"
+    answer: "规则的第三个参数填写机场订阅里已有的策略组准确名称即可。例如您的订阅里有个策略组叫「🇺🇸 美国节点」，则在 prepend-rules 中写为 DOMAIN-SUFFIX,example.com,🇺🇸 美国节点，保存后即可单独定向。"
+  - question: "写完自定义规则保存后报错或者没有生效怎么办？"
+    answer: "YAML 语法对缩进空格和英文逗号极度敏感。首先检查是否用了中文逗号或 Tab 键缩进；其次确认规则里的策略组名称与订阅「代理」页面显示的完全一字不差（包括空格和国旗 Emoji）；最后记得在订阅页面勾选启用该全局扩展配置，并去「连接」面板观察新连接是否命中。"
+---
+
+## 一、为什么不能直接修改订阅文件？认识扩展覆写机制
+
+当您从 [边缘节点](/brands/edge-node/) 或 [光年梯](/brands/guangnianti/) 等机场导入配置并日常使用后，几乎一定会遇到几种需要自己微调规则的小需求：比如公司 OA 内网域名希望强制直连（`DIRECT`）、某个刚上线的海外冷门站点需要强制走代理、某个国内开发工具镜像站不想走代理浪费流量，或者需要屏蔽某个烦人的遥测域名（`REJECT`）。
+
+很多新手打开 [Clash Verge Rev](/clients/clash-verge-rev/) 的「订阅（Profiles）」页面，右键点击订阅卡片看到了「编辑文件（Edit File）」，于是直接往里面的 `rules:` 里插了几行保存。当时确实生效了，但只要过一两天机场自动更新一次订阅，**新下载的远程文件就会把您手写的规则全部冲掉**。
+
+为了彻底解决这个问题，Clash Verge Rev 提供了**“扩展配置（Merge）”**和**“扩展脚本（Script）”**两套无损覆写机制。它们与原订阅文件完全分离：每次加载或更新订阅时，软件都会先读取机场最新的原配置，再自动把您的扩展片段叠加进去交给 Mihomo 内核执行。
+
+| 覆写方式 | 编辑语言 | 适用作用域 | 最适合的使用人群与场景 |
+| :--- | :--- | :--- | :--- |
+| **全局扩展配置（Global Merge）** | YAML 片段 | 对列表里**所有**机场订阅生效 | 90% 用户首选！只需写 3-5 行即可插入自定义直连、代理、拦截规则或修改 DNS |
+| **订阅独立扩展配置（Per-Profile Merge）** | YAML 片段 | 仅针对当前那**一份**订阅生效 | 当您把某个域名指向该机场特有的策略组名称（如带国旗的特定组名）时使用 |
+| **全局/独立扩展脚本（Script）** | JavaScript | 可编程动态处理整个配置对象 | 进阶用户，用于按正则批量过滤倍率节点、自动生成地区策略组或动态插入规则 |
+
+## 二、方法一：使用全局扩展配置（Merge）添加自定义规则（推荐）
+
+如果您的需求仅仅是让几个域名走直连、走代理或屏蔽，YAML 合并覆写是最直观、最不容易写错的方法：
+
+1. **确认要引用的策略组准确名称**：先点击左侧「代理（Proxies）」，看一眼您想让目标流量走向哪里。直连固定写 `DIRECT`，拦截固定写 `REJECT`；如果要走代理，看清主策略组的准确中文或英文名称（例如 `节点选择` 或 `PROXY`），连同空格都必须一模一样。
+2. **创建并打开全局扩展配置**：切换到左侧 **「订阅（Profiles）」** 页面，在页面下方或右上角扩展区域找到 **「全局扩展配置（Global Merge）」** 卡片（部分版本也可点击「新建」→ 选择类型 `Merge`），点击编辑按钮进入内置编辑器。
+3. **编写 `prepend-rules` 片段**：在编辑器中清空无关注释或在其基础上按标准 YAML 缩进写入如下内容（注意**冒号和逗号全部为英文半角**，短横线 `-` 后面必须有一个空格，且必须用两个空格缩进）：
+
+```yaml
+prepend-rules:
+  # 1. 让公司内网与特定国内镜像域名强制直连
+  - DOMAIN-SUFFIX,company-intranet.com,DIRECT
+  - DOMAIN-SUFFIX,tuna.tsinghua.edu.cn,DIRECT
+
+  # 2. 让某个未收录的冷门海外域名强制走「节点选择」策略组
+  - DOMAIN-SUFFIX,new-ai-tool.io,节点选择
+
+  # 3. 屏蔽某个广告或追踪域名
+  - DOMAIN-SUFFIX,tracking.example.com,REJECT
+
+  # 4. 让特定局域网网段或本机进程（仅 TUN/直连可见进程名时）强制直连
+  - IP-CIDR,10.20.0.0/16,DIRECT,no-resolve
+  - PROCESS-NAME,thunder.exe,DIRECT
+```
+
+4. **保存并启用勾选**：点击编辑器右下角保存。回到「订阅」页面后，**务必确认「全局扩展配置」卡片已被点击激活（处于启用勾选状态）**，否则写了也不会参与合并！
+5. **验证规则已生效**：切换到左侧 **「规则（Rules）」** 页面，在顶部搜索栏输入您刚才添加的域名（例如 `new-ai-tool.io`），如果能在最顶部看到该条记录，说明合并已经完全成功。
+
+## 三、常用规则匹配语法速查表
+
+在撰写 `prepend-rules` 时，选对匹配关键字既能提高精准度，又能避免误伤其他域名：
+
+| 规则关键字 | 匹配含义 | 示例写法 | 常见误区提醒 |
+| :--- | :--- | :--- | :--- |
+| **`DOMAIN`** | 完整精确匹配单个域名 | `DOMAIN,api.example.com,DIRECT` | 不会匹配主域名或子域名，只管这一条完整主机名 |
+| **`DOMAIN-SUFFIX`** | 匹配主域名及其所有各级子域名（**最常用**） | `DOMAIN-SUFFIX,github.com,节点选择` | 最推荐的写法，`github.com` 与 `gist.github.com` 都会生效 |
+| **`DOMAIN-KEYWORD`** | 只要域名中包含该关键词就命中 | `DOMAIN-KEYWORD,google,节点选择` | 范围过大容易误杀（如含该词的国内网址），谨慎使用 |
+| **`IP-CIDR`** | 按目标 IP 或网段匹配 | `IP-CIDR,172.16.0.0/12,DIRECT,no-resolve` | 尽量在末尾加上 `,no-resolve`，避免为判断 IP 而多余触发 DNS 查询 |
+| **`PROCESS-NAME`** | 按本地软件进程文件名匹配 | `PROCESS-NAME,WeChat.exe,DIRECT` | 仅在开启 **TUN 模式** 时能可靠捕获所有进程；Windows 需带 `.exe`，macOS 不带后缀 |
+| **`GEOIP` / `GEOSITE`** | 匹配内置地理位置 IP 库或域名集合 | `GEOSITE,cn,DIRECT` | 依赖内核 Geo 数据库，适合大类兜底 |
+
+## 四、方法二：使用扩展脚本（Script）实现高级规则与节点过滤
+
+当您的诉求超出简单的“加几条规则”——比如您希望**自动删除所有 `2x`、`3x` 高倍率节点**，或者希望针对不同机场都能通用地插入规则（自动识别机场的第一个 `select` 主策略组名，而不写死 `节点选择` 四个字）时，就需要用到 **全局扩展脚本（Script）**。
+
+在 Clash Verge Rev 的「订阅」页面中找到「全局扩展脚本」，编辑并启用它，下面是一个安全、通用的实战脚本模板：
+
+```javascript
+function main(config) {
+  // 1. 安全获取当前订阅中第一个手动选择（select）策略组的名称，避免写死名称报错
+  const groups = config["proxy-groups"] || [];
+  const mainGroup = groups.find((g) => g.type === "select");
+  const proxyTarget = mainGroup ? mainGroup.name : "PROXY";
+
+  // 2. 在所有现有规则的最前面（unshift）插入个人规则
+  const customRules = [
+    "DOMAIN-SUFFIX,internal.corp.cn,DIRECT",
+    `DOMAIN-SUFFIX,special-site.org,${proxyTarget}`,
+    "PROCESS-NAME,baidunetdisk.exe,DIRECT",
+  ];
+
+  if (Array.isArray(config.rules)) {
+    config.rules = [...customRules, ...config.rules];
+  } else {
+    config.rules = customRules;
+  }
+
+  return config;
+}
+```
+
+使用脚本覆写的优势在于逻辑极为严谨：即使您未来从 A 机场切换到 B 机场，且两家机场的主策略组分别叫 `节点选择` 和 `Proxy`，上面的脚本依然能自动适配并正确运行，不会因为找不到策略组名字而让整个配置崩溃。
+
+## 五、自定义规则实战排错与常见误区
+
+1. **误区一：规则写在了文件末尾（`append-rules`），结果永远不生效**。记住 Mihomo 的匹配铁律：从上到下，命中即停。绝大多数机场配置最后一行都是 `MATCH,节点选择`。如果您把自己的规则追加到整个列表最末尾，所有请求在走到 `MATCH` 时就已经结束匹配了，根本轮不到后面的自定义规则。因此除极特殊场景外，**永远使用 `prepend-rules` 插在顶部**。
+2. **误区二：添加了直连规则却忘了中断旧的长连接**。很多浏览器和桌面应用（尤其是 Chrome 和下载工具）会维持 HTTP/2 或 QUIC 长连接。您在修改并保存了自定义规则之后，以前已经建立的连接并不会立刻断开重连。此时需要去 Clash Verge Rev 左侧 **「连接（Connections）」** 页面点击右上角 **「全部关闭（Close All）」**，或者直接刷新网页重新请求，新规则才会立即接管新连接。
+3. **误区三：规则写得对，但策略组名字拼错导致整份配置加载失败**。比如机场的策略组叫 `🚀 节点选择`（前面带火箭符号和空格），您在 `prepend-rules` 里却只写了 `节点选择`。一旦策略组不存在，Mihomo 内核校验直接报错并拒绝应用该覆写。如果出现红色提示 `Rule target xxx not found`，请立刻核对「代理」界面中的分组名称，或者改用带有自动查找主分组名的 JS 脚本模板。
+4. **误区四：在系统代理模式下写了大量 `PROCESS-NAME` 规则却不生效**。系统代理模式走的是浏览器或应用主动连入本地 `7897` 端口的流量，内核很多时候看不到真实进程名（或者看到的进程信息不完整）；如果依赖按程序名称精准分流，请务必搭配开启 **TUN 虚拟网卡模式**。
+
+如果您对规则背后的域名解析与 IP 分流顺序还有疑问，可以同步阅读 [网络基础与分流原理解析](/knowledge/network-fundamentals/)；若规则调整完毕后仍出现DNS 错误或节点超时，请对照 [订阅与 DNS 异常排查](/troubleshooting/subscription-and-dns/) 与 [节点全部超时排查清单](/troubleshooting/node-timeout/) 进行检查。

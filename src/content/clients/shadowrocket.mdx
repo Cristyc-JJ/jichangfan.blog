@@ -1,0 +1,79 @@
+---
+title: "Shadowrocket（小火箭）iOS 下载安装、订阅添加与分流配置全教程"
+description: "iPhone 与 iPad 用户必备的 Shadowrocket（小火箭）完整使用指南，涵盖外区 Apple ID 下载注意事项、机场订阅导入、全局与规则模式切换、DNS 设置及连接失败排查。"
+category: "clients"
+answerFirst: "Shadowrocket（俗称小火箭）是 iOS 与 iPadOS 平台上功能最全面、稳定性极佳的轻量网络代理客户端，支持 Shadowsocks、Trojan、VMess、VLESS 与 Hysteria 2 协议。中国区 App Store 无法直接搜索下载该应用，需使用已购买过该软件的海外地区 Apple ID 登录后下载，随后复制机场通用订阅链接导入并选择“配置（Config）”或规则模式即可使用。"
+updatedAt: "2026-12-08"
+order: 3
+faq:
+  - question: "为什么我在国区 App Store 找不到 Shadowrocket？"
+    answer: "Shadowrocket 在中国大陆区 App Store 已下架，仅在美区、港区、日区等海外 App Store 上架销售（付费买断制应用）。需切换至海外地区 Apple ID 登录后方可下载。"
+  - question: "小火箭里“全局路由”应该选配置、代理还是直连？"
+    answer: "日常使用强烈建议选择「配置（Config）」，该模式会根据分流规则自动区分国内外网站；「代理（Proxy）」相当于全流量强制走节点，「直连（Direct）」则全部不走代理。"
+  - question: "iPhone 锁屏休眠后小火箭经常断流怎么办？"
+    answer: "可在 Shadowrocket 设置中开启「按需连接（Connect On Demand）」，或者检查 iOS 是否开启了低电量模式与后台应用刷新限制。"
+---
+
+## 一、Shadowrocket 是什么？为何成为 iOS 首选
+
+Shadowrocket（中文用户常称为“小火箭”）是 iOS 与 iPadOS 生态中长期保持高频更新的原生网络代理客户端。它界面紧凑、耗电量低，并且通过持续迭代已经完整支持 **Shadowsocks、VMess、VLESS、Trojan、Hysteria 2** 等几乎全部现代代理协议。
+
+无论您选择的是 [边缘节点](/brands/edge-node/)、[极连云](/brands/jilianyun/)、[光年梯](/brands/guangnianti/) 还是品牌库中的任意一家机场，只要复制官方后台提供的通用订阅或 Shadowrocket 专属订阅链接，即可在 iPhone 或 iPad 上实现即插即用。
+
+## 二、iOS 小火箭下载与安装注意事项
+
+1. **账号准备**：准备一个海外地区（如美国区、香港区或台湾区）且已购买 Shadowrocket 的 Apple ID。Shadowrocket 属于官方付费买断应用，切勿轻信来历不明的免费共享账号直接在系统「设置 → iCloud」中登录，以免触发苹果设备锁机风险。
+2. **安全登录方式**：**仅在 App Store 商店应用右上角退出并登录海外 Apple ID**，绝对不要在手机系统的 iCloud 设置页面登录他人账号。
+3. **搜索核对图标**：在 App Store 搜索 `Shadowrocket`，认准蓝白色火箭图标与开发者名称 `Shadow Launch Technology Limited`，点击下载安装后即可切回自己的国区 Apple ID。
+
+## 三、添加机场订阅与自动更新设置
+
+1. 登录机场服务商网站后台（如 [边缘节点官方入口](/brands/edge-node/) 或 [快狸](/brands/kuaili/)），点击「复制订阅链接」或「导入 Shadowrocket」。
+2. 打开 Shadowrocket，点击主界面右上角的 **`+`** 号。
+3. 将 **「类型（Type）」** 选为 **`Subscribe（订阅）`**。
+4. 在 **「URL」** 一栏粘贴刚才复制的订阅链接，备注（Remarks）可填写机场名称以便区分，随后点击右上角 **「完成（Done）」**。
+5. 如果需要自动同步最新节点：进入小火箭底部 **「设置（Settings）→ 订阅（Subscribe）」**，开启 **「打开时更新（Update on Open）」** 与 **「自动后台更新（Auto Background Update）」**，这样服务商调整节点时无需每次手动刷新。
+
+## 四、全局路由模式详解（配置 vs 代理 vs 直连）
+
+在 Shadowrocket 首页下方，有一个非常关键的选项 **「全局路由（Global Routing）」**，点击后共有四种核心选项：
+
+| 路由模式 | 实际效果 | 适用场景 |
+| :--- | :--- | :--- |
+| **配置（Config）** | 根据内置/远程分流规则自动分流 | **日常首选**：国内直连省流量，海外走代理 |
+| **代理（Proxy）** | 所有请求全部经过所选节点 | 临时排查规则漏网或海外全流量需求 |
+| **直连（Direct）** | 所有请求均不经过代理 | 临时关闭分流但保留 VPN 图标连接 |
+| **场景（Scene）** | 按 Wi-Fi / 蜂窝网络自动切换配置 | 进阶用户针对特定网络环境自动切换 |
+
+新手切勿长期将全局路由停留在「代理（Proxy）」模式下，否则观看国内视频、下载 App Store 大文件时也会消耗昂贵的机场月度流量配额。
+
+## 五、节点切换、延迟测试与按需连接
+
+1. **延迟测试**：在首页点击 **「连通性测试（Connectivity Test）」**，小火箭会依次测试订阅内所有节点的真实可用延迟（绿色/橙色毫秒数，显示 `Timeout` 代表当前网络环境无法握手该节点）。
+2. **切换节点**：点击对应国家或地区的节点（右侧出现小圆点选中），打开顶部总开关。首次连接时 iOS 系统会弹出“添加 VPN 配置”提示，点击「允许」并验证面容 ID 或锁屏密码即可。
+3. **解决锁屏断连**：如需在切换蜂窝网络与 Wi-Fi 时保持稳定重连，可参考支持移动网络优化的线路方案（如 [神行加速](/brands/shenxing/)），并在小火箭设置中开启 **「按需连接」**。
+
+## 六、DNS 设置与防泄露建议
+
+在 Shadowrocket 的 **「设置 → DNS」** 或对应配置文件中，建议保持系统默认或使用国内加密 DNS 配合规则分流。如果遇到部分海外网页明明节点延迟很低却加载极慢，可以尝试切换为 Cloudflare (`1.1.1.1`) 或 Google (`8.8.8.8`) 配合分流规则使用，或者参阅 [DNS 解析与排查指南](/troubleshooting/subscription-and-dns/)。
+
+## 七、Shadowrocket 连接失败常见问题排查
+
+1. **显示 Timeout 但电脑端同一节点正常**：检查手机是否处于“蜂窝网络与 Wi-Fi 切换瞬间”，或尝试关闭 iOS 设置中的「无线局域网助理」与部分隐私中继功能后重新测速。
+2. **订阅添加后节点列表为空**：确认复制的链接没有包含中文提示文字（只保留 `https://` 开头的完整 URL）；若服务商域名被本地拦截，可先检查官网是否更新了备用订阅域名。
+3. **部分新协议节点无法连接**：前往 App Store 更新 Shadowrocket 至最新版本，确保内核已支持 VLESS 与 Hysteria 2。
+
+更多跨平台配置技巧请阅读：[通用订阅导入与管理教程](/tutorials/import-subscription/)、[操作系统全平台代理指南](/tutorials/os-proxy-setup/) 以及 [机场节点超时排查](/troubleshooting/node-timeout/)。
+
+
+## 八、Shadowrocket（小火箭）进阶分流与省电技巧
+
+许多 iPhone 与 iPad 用户反馈开启小火箭后手机耗电明显增加或微信消息偶尔延迟，这往往与默认配置文件的规则复杂度及后台连接保活策略有关：
+
+1. **选择精简可靠的规则配置**：在 Shadowrocket 底部「配置（Config）」页面，如果机场订阅未自动下发专属规则，切勿盲目导入包含数十万条正则的臃肿第三方配置，否则会显著增加 iOS `NetworkExtension` 进程的内存占用（iOS 对 VPN 扩展进程有严格的 50MB 内存上限，超出即会被系统强制杀掉重启）。优先使用机场自带的标准规则或轻量级通用规则。
+2. **开启「按需连接」但合理排除家庭信任 Wi-Fi**：如果您家中路由器本身已经部署了 OpenClash 透明代理，可以在 Shadowrocket 的「按需连接」中将家庭 Wi-Fi 名称加入直连排除列表，这样回到家连上 Wi-Fi 时手机会自动断开本地隧道，既省电又避免双重代理嵌套。
+3. **利用节点收藏与延迟重测**：出差或外出切换 5G 网络时，如果发现当前选中节点响应变慢，下拉刷新主页面即可对订阅内节点重新执行一轮连通性测试，优先选择延迟在 `30ms–120ms` 之间且带有专线标识（如 IPLC/IEPL）的节点。
+
+## 九、总结与设备协同建议
+
+Shadowrocket 凭借原生轻量与全协议支持，依然是 iOS 生态最值得信赖的工具。配合支持多端并发与 **1x 流量倍率** 的服务商（如 [边缘节点](/brands/edge-node/)、[极连云](/brands/jilianyun/)、[光年梯](/brands/guangnianti/)），您可以在 iPhone、iPad 与桌面端实现无缝协同，无需担心设备超限掉线。

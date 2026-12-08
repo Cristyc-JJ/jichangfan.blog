@@ -1,0 +1,28 @@
+---
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<a href="/" class="inline-flex items-center gap-2.5 group no-underline shrink-0" aria-label="机场翻首页">
+  <svg
+    class="w-8 h-8 shrink-0 transition-transform duration-150 group-hover:-translate-y-0.5"
+    viewBox="0 0 36 36"
+    fill="none"
+    aria-hidden="true"
+  >
+    <rect width="36" height="36" rx="9" fill="#EFF5FF" />
+    <rect x="0.75" y="0.75" width="34.5" height="34.5" rx="8.25" stroke="#BFDBFE" stroke-width="1.5" />
+    <path d="M9 18.5L26.5 10L21.5 26.5L16.8 20.8L9 18.5Z" stroke="#2563EB" stroke-width="1.8" stroke-linejoin="round" />
+    <path d="M26.5 10L16.8 20.8" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" />
+    <circle cx="26.5" cy="10" r="2.2" fill="#0891B2" />
+  </svg>
+  <span class="flex flex-col leading-none">
+    <span class="text-[17px] font-bold tracking-tight text-slate-900">机场翻</span>
+    {!compact && (
+      <span class="text-[10px] font-semibold tracking-[0.12em] text-slate-500 mt-0.5">JICHANGFAN</span>
+    )}
+  </span>
+</a>

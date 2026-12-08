@@ -1,0 +1,69 @@
+---
+title: "代理协议全面科普：Shadowsocks、VMess、VLESS、Trojan 与 Hysteria 2 深度对比"
+description: "系统讲解主流网络代理协议的技术演进、加密特征、抗封锁能力、传输效率以及与 Mihomo、sing-box 客户端的适配关系。"
+category: "knowledge"
+answerFirst: "目前机场服务最主流的五大协议依次为 Shadowsocks、VMess、Trojan、VLESS 与 Hysteria 2。其中 Shadowsocks 与 Trojan 生态兼容最广、稳定性成熟；VLESS 架构轻量且具备现代抗探测能力；Hysteria 2 基于 UDP/QUIC 协议，在弱网和高丢包环境下表现出色。选择时需结合自己使用的客户端内核（推荐 Mihomo 或 sing-box）来匹配。"
+updatedAt: "2026-12-08"
+order: 2
+faq:
+  - question: "机场支持多种协议时，日常应该优先选哪种协议的节点？"
+    answer: "在高速 IPLC/IEPL 专线节点上，Trojan、VLESS 与现代 Shadowsocks 的速度差异微乎其微，优先选择延迟稳定、地域合适的节点即可；若在丢包严重的移动网络或 Wi-Fi 环境下卡顿，可优先尝试 Hysteria 2 节点。"
+  - question: "为什么老版客户端导入包含 VLESS 或 Hysteria 2 的订阅会报错？"
+    answer: "早期停更的客户端（如 Clash for Windows 原版或旧版 Shadowsocks 客户端）内置内核过旧，无法解析 VLESS 与 Hysteria 2 协议字段。更换为 Clash Verge Rev（Mihomo 内核）或 sing-box 系客户端即可完整支持。"
+---
+
+## 一、为什么代理协议不断迭代演进
+
+早期的跨境加密代理主要解决“数据内容不被明文窃听”的问题；而随着深度包检测（DPI）与流量特征识别技术的发展，现代代理协议不仅要保证高强度加密，还需要具备**流量伪装（模仿正常 HTTPS/TLS 网页流量）**、**低握手延迟（减少 TLS 往返次数）**以及**弱网抗丢包**能力。
+
+了解不同协议的底层特点，不仅能帮您在节点列表中做出更好选择，还能避免因客户端内核过老导致订阅报错。
+
+## 二、五大核心代理协议深度解析
+
+### 1. Shadowsocks（SS）
+Shadowsocks 是诞生最早、结构最轻量的加密代理协议之一，核心设计理念是轻量级的 SOCKS5 加密转发。
+- **优势**：加解密开销极低，CPU 占用极小，对路由器（OpenWrt）和老旧手机非常友好；几乎 100% 客户端原生支持。
+- **演进与适用**：早期单纯的 SS 协议较易被特征识别，因此现代商用专线机场（如 [边缘节点](/brands/edge-node/)、[极连云](/brands/jilianyun/)、[大佬云](/brands/dalaoyun/)）多将其部署在 **IPLC/IEPL 内网专线** 之上，或升级为 Shadowsocks-2022 规范，既保留了极致的吞吐性能，又通过专线规避了公网特征检测风险。
+
+### 2. V2Ray 与 VMess
+**V2Ray** 是一套功能极其强大的模块化代理核心平台，而 **VMess** 是 V2Ray 最早自带的原生传输协议。
+- **特征**：VMess 支持动态 ID 认证与多种底层传输载体（TCP、WebSocket + TLS 等），当年配合 TLS + WebSocket 伪装成普通 HTTPS 网站流量，推动了整个行业的升级。
+- **现状**：由于 VMess 依赖系统时间戳认证（误差超过 90 秒即连接失败），且协议头部相对复杂，近年来逐步被更轻量的 VLESS 与 Trojan 替代，但仍广泛存在于各类“V2Ray 通用订阅”中。
+
+### 3. Trojan
+Trojan 的设计思路极具巧思：**与其发明一套复杂的伪装协议，不如直接把自己伪装成世界上最常见的真实 HTTPS 网站流量**。
+- **工作原理**：Trojan 全程走标准 TLS 1.3 加密通道（通常监听 443 端口）。如果服务器检测到合法的密码校验头，则执行代理转发；如果遇到外部探测扫描请求，服务器会直接把流量回落给后端真实的 Nginx 静态网页，使得外部探测几乎无法区分其与正常网站的区别。
+- **适用性**：目前 12 家收录品牌中绝大多数（包括边缘节点、极连云、光年梯、速界、可信云、云界线、大佬云、环球梯、闪电鼠、榴莲云、神行加速）均支持 Trojan 协议，稳定性极佳。
+
+### 4. VLESS（含 Reality 特性）
+VLESS 是 V2Ray/Xray 社区在总结 VMess 冗余教训后推出的**无状态轻量级传输协议**。
+- **核心改进**：VLESS 去掉了协议层自身重复的加密逻辑（将加密完全交给外层成熟的 TLS 或 Reality 承担），大幅降低了服务器与客户端的双重加解密性能损耗，吞吐效率更高。
+- **代表应用**：在收录品牌中，[光年梯（Lightyear）](/brands/guangnianti/) 与 [可信云（Kosing Cloud）](/brands/kexinyun/) 均将 VLESS 作为核心协议栈之一，特别受偏好高隐私与低开销的桌面端/极客用户青睐。
+
+### 5. Hysteria 2
+Hysteria 2 是近年来最受瞩目的新一代高速协议，也是与上述基于 TCP 的协议截然不同的“赛道选手”。
+- **底层机制**：它基于 **UDP（QUIC 协议）** 构建，并内置了专门针对劣质网络优化的 **Brutal 暴力拥塞控制算法**。在传统 TCP 协议遇到 5% 丢包率就会主动把传输速度腰斩时，Hysteria 2 能够通过主动发包补偿与快速重传，在弱网环境下榨干可用带宽。
+- **注意事项**：由于基于 UDP，如果用户所处的公司内网、校园网或某些地区运营商对 UDP 流量进行了严格的 QoS 限速或阻断，Hysteria 2 可能会出现连接不稳定，此时切回 Trojan 或 VLESS 节点即可。在 12 家品牌中，光年梯完整提供 Hysteria 2 协议支持。
+
+## 三、协议与主流客户端内核（Mihomo / sing-box）对比
+
+| 协议名称 | 底层传输 | 核心优势 | 局限与注意事项 | 客户端内核要求 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Shadowsocks** | TCP / UDP | 极度轻量、路由器性能好 | 需配合专线或新版 2022 规范使用 | 全客户端通用 |
+| **VMess** | TCP / WS | 生态历史悠久、配置灵活 | 强依赖系统时间同步、头部开销略大 | V2Ray / Mihomo / sing-box |
+| **Trojan** | TCP + TLS | 标准 HTTPS 伪装、稳定性极佳 | 依赖有效 TLS 握手与时间同步 | 全主流现代客户端 |
+| **VLESS** | TCP + TLS/Reality | 无状态轻量、高吞吐低损耗 | 需较新内核支持（老版 Clash 不支持） | Mihomo / sing-box / Xray |
+| **Hysteria 2** | UDP (QUIC) | 弱网与高丢包环境提速极强 | 可能受限于部分严格封锁 UDP 的内网 | Mihomo / sing-box / 最新小火箭 |
+
+## 四、给普通用户的协议选择实战建议
+
+1. **客户端先选对，协议兼容自然无忧**：桌面端统一安装基于 **Mihomo** 内核的 [Clash Verge Rev](/clients/clash-verge-rev/) 或 [Mihomo Party](/clients/mihomo/)，或者选择 [sing-box](/clients/sing-box/) 系客户端；iOS 端保持 [Shadowrocket](/clients/shadowrocket/) 更新至最新版本，即可一次性兼容以上全部五种协议。
+2. **日常优先看线路而非死磕单一协议**：在专线质量过硬的前提下，Trojan、VLESS 与 SS 的实际体感速度差距很小。优先关注节点是否走 **IPLC/IEPL 专线** 以及是否为 **1x 倍率**（参见 [IPLC/IEPL 与 BGP 中转原理](/knowledge/iepl-vs-bgp/)）。
+3. **遇到断流时学会切换协议节点**：如果发现在公司 Wi-Fi 下 Hysteria 2 节点连不上，只需在代理列表切换到同一机场的 Trojan 或 VLESS 节点即可快速恢复。
+
+
+## 五、关于协议与隐私安全的常见疑问
+
+很多用户关心“使用不同协议是否会影响个人账号与数据隐私安全”。实际上，以上主流协议在传输层均采用高强度对称加密或标准 TLS 1.3 加密通道，只要您访问的是常规 HTTPS 网站（浏览器地址栏带锁标志），网站内容本身就经过了端到端 TLS 加密，中间任何中转服务器都无法窥探您的账号密码或网页表单明文。
+
+更重要的是**保护订阅链接本身与注册密码安全**：不要将同一套常用密码复用在多个网站（尤其是遇到仍在使用 HTTP 注册入口的服务商时，如 [榴莲云](/brands/liulianyun/)，务必使用独立邮箱与随机高强度密码），也不要在公共场合泄露自己的节点订阅 URL。

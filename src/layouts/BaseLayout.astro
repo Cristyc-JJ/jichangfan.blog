@@ -1,0 +1,67 @@
+---
+import { SITE } from '../config/site';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import SearchModal from '../components/SearchModal.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { buildBaseSchemas } from '../utils/seo';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  schemas?: Record<string, unknown>[];
+  noIndex?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  schemas = [],
+  noIndex = SITE.isDevNoIndex,
+} = Astro.props;
+
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const fullTitle = title === SITE.name ? `${SITE.name}｜${SITE.slogan}` : `${title} - ${SITE.name}`;
+const allSchemas = [...buildBaseSchemas(), ...schemas];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} RSS`} href="/rss.xml" />
+
+    {noIndex ? (
+      <meta name="robots" content="noindex, nofollow" />
+    ) : (
+      <meta name="robots" content="index, follow, max-image-preview:large" />
+    )}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content="zh_CN" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+
+    <JsonLd schemas={allSchemas} />
+  </head>
+  <body>
+    <Header />
+    <main class="flex-1 w-full">
+      <slot />
+    </main>
+    <Footer />
+    <SearchModal />
+  </body>
+</html>

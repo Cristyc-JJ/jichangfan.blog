@@ -1,0 +1,40 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb, { type BreadcrumbItem } from '../components/Breadcrumb.astro';
+import { buildBreadcrumbSchema, buildFaqSchema } from '../utils/seo';
+
+interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+interface Props {
+  title: string;
+  description: string;
+  breadcrumbs: BreadcrumbItem[];
+  updatedAt?: string;
+  faqs?: FaqItem[];
+}
+
+const { title, description, breadcrumbs, updatedAt = '2026-12-08', faqs = [] } = Astro.props;
+
+const schemas: Record<string, unknown>[] = [buildBreadcrumbSchema(breadcrumbs)];
+if (faqs.length > 0) {
+  schemas.push(buildFaqSchema(faqs));
+}
+---
+
+<BaseLayout title={title} description={description} schemas={schemas}>
+  <div class="max-w-[900px] mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <Breadcrumb items={breadcrumbs} />
+    <article class="jcf-card p-6 sm:p-9">
+      <header class="mb-6 pb-5 border-b border-slate-200">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">{title}</h1>
+        <p class="text-[13px] text-slate-500 mt-2">更新日期：{updatedAt}</p>
+      </header>
+      <div class="jcf-prose">
+        <slot />
+      </div>
+    </article>
+  </div>
+</BaseLayout>

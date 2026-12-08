@@ -1,0 +1,13 @@
+---
+import TrustPageLayout from '../../layouts/TrustPageLayout.astro';
+import { SITE } from '../../config/site';
+---
+
+<TrustPageLayout
+  title="免责声明"
+  description={`${SITE.name}（${SITE.domain}）免责声明。`}
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '免责声明' }]}
+>
+  <p>{SITE.name}（{SITE.domain}）仅作为中文网络技术科普与服务信息整理门户，不直接运营任何网络代理节点或传输服务。</p>
+  <p>各第三方服务商的套餐变动、可用性及售后服务均由对应服务商自行负责，请读者结合自身所在地区的法律法规及实际需求审慎选择。</p>
+</TrustPageLayout>

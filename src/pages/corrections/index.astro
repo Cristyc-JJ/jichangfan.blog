@@ -1,0 +1,12 @@
+---
+import TrustPageLayout from '../../layouts/TrustPageLayout.astro';
+import { SITE } from '../../config/site';
+---
+
+<TrustPageLayout
+  title="内容纠错"
+  description={`向 ${SITE.name} 提交价格变动、客户端版本或知识库内容纠错。`}
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '内容纠错' }]}
+>
+  <p>若您在浏览过程中发现套餐价格过期、官方链接失效、客户端教程步骤变更或技术表述存在偏差，欢迎发送邮件至 <code>{SITE.email}</code>，并附上相关页面 URL 与核实依据。</p>
+</TrustPageLayout>

@@ -1,0 +1,19 @@
+---
+import RankingLayout from '../../layouts/RankingLayout.astro';
+---
+
+<RankingLayout
+  title="2026 新手推荐机场排行榜"
+  description="适合初次使用者的机场推荐榜：订阅通用、教程完善、支持月付试错。"
+  answerFirst="新手推荐榜优先考量客户端配置门槛、是否提供标准 Clash/通用订阅、月付试错成本以及官方使用指引的清晰程度。"
+  currentSlug="beginner"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '机场排行榜', href: '/rankings/' }, { label: '新手推荐榜' }]}
+  criteria={[
+    '支持标准 Clash 与通用订阅一键导入',
+    '支持月付低门槛体验',
+    '官网文档与客户支持清晰易懂',
+  ]}
+  faqs={[
+    { question: '新手需要自己写分流规则吗？', answer: '不需要。主流客户端配合标准 Clash 订阅已内置完善的国内外自动分流规则。' },
+  ]}
+/>

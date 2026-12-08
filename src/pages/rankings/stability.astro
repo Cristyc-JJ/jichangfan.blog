@@ -1,0 +1,19 @@
+---
+import RankingLayout from '../../layouts/RankingLayout.astro';
+---
+
+<RankingLayout
+  title="2026 稳定性机场排行榜"
+  description="聚焦多线中转、专线冗余架构与长期服务连续性的稳定机场排行榜。"
+  answerFirst="稳定性排行榜重点关注多入口冗余架构、专线/优质中转节点占比以及长期运营规范度，适合将其作为主力日常办公或长期使用的用户。"
+  currentSlug="stability"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '机场排行榜', href: '/rankings/' }, { label: '稳定性排行榜' }]}
+  criteria={[
+    '多入口冗余与线路切换保障能力',
+    '专线或优质 BGP 中转占比',
+    '工单响应与节点维护公告透明度',
+  ]}
+  faqs={[
+    { question: '如何判断一个机场是否适合长期稳定使用？', answer: '建议先通过 1–2 个月付周期体验其节点维护频率、晚高峰表现与客服响应速度，再决定是否长期续费。' },
+  ]}
+/>

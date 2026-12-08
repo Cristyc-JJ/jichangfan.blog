@@ -1,0 +1,28 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { buildBreadcrumbSchema } from '../../utils/seo';
+
+const items = (await getCollection('tutorials')).sort((a, b) => a.data.order - b.data.order);
+const breadcrumbs = [{ label: '首页', href: '/' }, { label: '使用教程' }];
+---
+
+<BaseLayout title="通用使用教程" description="跨客户端的订阅导入、分流策略与日常使用实战教程。" schemas={[buildBreadcrumbSchema(breadcrumbs)]}>
+  <div class="max-w-[1040px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+    <Breadcrumb items={breadcrumbs} />
+    <header>
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900">通用使用教程</h1>
+      <p class="text-[15px] text-slate-600 mt-2">从订阅链接导入到分流模式切换的标准化实操指南。</p>
+    </header>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {items.map((item) => (
+        <a href={`/tutorials/${item.id}/`} class="jcf-card p-5 block">
+          <div class="text-[12px] text-slate-500 mb-1">更新：{item.data.updatedAt}</div>
+          <h2 class="text-[17px] font-bold text-slate-900 mb-1.5">{item.data.title}</h2>
+          <p class="text-[13.5px] text-slate-600">{item.data.description}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

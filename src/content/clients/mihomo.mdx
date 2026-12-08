@@ -1,0 +1,116 @@
+---
+title: "Mihomo 内核（原 Clash.Meta）配置文件、策略组与 TUN 全面指南"
+description: "深入讲解 Mihomo 内核与传统 Clash 的关系、YAML 配置文件结构、策略组类型、规则分流语法、TUN 模式原理及常见启动报错排查。"
+category: "clients"
+answerFirst: "Mihomo（原名 Clash.Meta）是目前桌面端与移动端多款主流代理客户端（如 Clash Verge Rev、Mihomo Party、FlClash、Clash Meta for Android）共同使用的开源核心引擎。它在原版 Clash 基础上全面新增了对 VLESS、Hysteria 2、TUIC 与完整自定义路由规则的支持，通过标准 YAML 配置文件管理代理节点、策略组与分流规则。"
+updatedAt: "2026-12-08"
+order: 2
+faq:
+  - question: "Mihomo 和 Clash 是什么关系？"
+    answer: "早期开源 Clash 内核停止维护后，社区分支 Clash.Meta 接替演进并正式更名为 Mihomo。现在主流的新版图形客户端内部运行的正是 Mihomo 内核。"
+  - question: "使用 Mihomo Party 或 Clash Verge Rev 需要自己手写 YAML 配置文件吗？"
+    answer: "不需要。机场服务商提供的 Clash 订阅链接本身就是一个完整的 YAML 配置文件，客户端导入后即可直接运行；仅在需要自定义分流规则时才需编写覆写片段。"
+  - question: "Mihomo 报错端口被占用（Address already in use）怎么解决？"
+    answer: "说明本机已有另一个代理软件占用了 7890 或 7897 端口。退出后台残留进程或在设置中修改混合端口（mixed-port）即可解决。"
+---
+
+## 一、Mihomo 内核介绍：为什么它是当前生态核心
+
+在中文网络代理生态中，许多新手容易被 Clash Verge Rev、Mihomo Party、FlClash、ClashX Meta 等众多软件名称绕晕。事实上，这些软件都是“图形外壳（GUI）”，它们真正负责解析协议、建立加密隧道和执行分流规则的核心引擎，几乎全部是 **Mihomo（原 Clash.Meta）**。
+
+相较于已经停更的老版 Clash 内核，Mihomo 实现了对现代加密与传输协议的完整覆盖，包括 Shadowsocks（含 2022 规范）、VMess、VLESS（含 Reality）、Trojan、Hysteria 2 以及 TUIC。对于诸如 [光年梯（Lightyear）](/brands/guangnianti/) 这类同时提供 VLESS 与 Hysteria 2 节点的专线服务商，必须依赖 Mihomo 或 sing-box 内核才能正常连接。
+
+| 客户端 / 外壳名称 | 适用平台 | 内置核心 | 特点定位 |
+| :--- | :--- | :--- | :--- |
+| Clash Verge Rev | Windows / macOS / Linux | Mihomo | 轻量化 Tauri 架构，生态最成熟 |
+| Mihomo Party | Windows / macOS / Linux | Mihomo | 专为 Mihomo 定制，内置覆写与内核管理直观 |
+| FlClash | Windows / macOS / Android | Mihomo | Flutter 跨平台，桌面与手机界面统一 |
+| Clash Meta for Android | Android | Mihomo | 安卓端原生支持新协议的主力客户端 |
+
+## 二、Mihomo 核心配置文件（YAML）结构拆解
+
+当您从 [边缘节点](/brands/edge-node/) 或 [极连云](/brands/jilianyun/) 后台导入 Clash 订阅时，客户端下载到本地的本质是一份标准 YAML 文本文件。理解其五大核心区块有助于快速排查配置异常：
+
+```yaml
+mixed-port: 7897
+allow-lan: false
+mode: rule
+log-level: info
+
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+
+proxies:
+  - name: "节点示例"
+    type: trojan
+    server: example.com
+    port: 443
+
+proxy-groups:
+  - name: "节点选择"
+    type: select
+    proxies:
+      - "自动选择"
+      - "节点示例"
+
+rules:
+  - GEOIP,CN,DIRECT
+  - MATCH,节点选择
+```
+
+1. **基础端口区（`mixed-port`）**：同时监听 HTTP 与 SOCKS5 代理请求（新版客户端常设为 `7897` 或 `7890`）。
+2. **DNS 解析区（`dns`）**：控制如何解析国内外域名。采用 `fake-ip` 模式时，内核会立即返回一个虚拟网段 IP（如 `198.18.0.0/16`）给应用程序，从而大幅降低网页首包等待时间。
+3. **节点池（`proxies`）**：存放所有服务器节点地址、端口、协议类型与密钥。
+4. **策略组（`proxy-groups`）**：决定节点如何组织与切换。
+5. **分流规则（`rules`）**：按从上到下的顺序逐条匹配流量目标。
+
+## 三、策略组（Proxy Groups）常见类型与用法
+
+理解策略组类型可以让您更好地驾驭订阅面板：
+
+- **`select`（手动选择）**：最常见的策略组，允许您在界面中手动点选特定国家或具体节点（例如手动指定使用新加坡节点访问 AI 工具）。
+- **`url-test`（自动测速优选）**：内核会定期向指定测试 URL 发送探测请求，自动切换到延迟最低的可用节点，适合懒人日常使用。
+- **`fallback`（故障转移）**：按预设节点顺序优先使用第一个节点，仅当其连续超时不可用时才自动切换至下一顺位备用节点，适合对 IP 稳定性要求高（不希望 IP 频繁跳动）的办公场景。
+- **`load-balance`（负载均衡）**：将请求分散到多个节点，**注意**在使用需要登录态校验的银行、流媒体或 AI 服务时，不建议开启负载均衡，以免 IP 频繁变化触发安全风控。
+
+## 四、规则配置与 GEO 数据库
+
+Mihomo 支持丰富的规则匹配关键字，常见优先级从高到低依次为：
+
+1. `DOMAIN` / `DOMAIN-SUFFIX` / `DOMAIN-KEYWORD`：精确域名、域名后缀与关键词匹配（速度最快）。
+2. `PROCESS-NAME`：按本地进程名称分流（例如指定某个桌面软件强制直连或代理，仅在开启 TUN 模式或本机直连时生效）。
+3. `GEOSITE` 与 `GEOIP`：基于社区维护的站点集合与 IP 归属地数据库（例如 `GEOSITE,cn,DIRECT` 与 `GEOIP,CN,DIRECT` 实现国内流量零延迟直连）。
+4. `MATCH`：兜底规则，前面所有规则都未命中的海外未知域名，将统一交由 `MATCH` 指定的策略组处理。
+
+## 五、Mihomo TUN 模式与服务权限
+
+在桌面端使用 Mihomo 时，若只开启系统代理，诸如 Git、npm、Docker、WSL 以及部分游戏客户端并不会遵循系统代理设置。此时需要在客户端启用 **TUN 模式**：
+
+- **工作原理**：内核创建一个虚拟网络接口，接管操作系统的路由表。任何不符合局域网或直连规则的 IPv4/IPv6 数据包都会被直接路由至 Mihomo 内核进行规则匹配与加密转发。
+- **权限要求**：创建虚拟网卡属于系统底层网络操作，Windows 需要通过“服务模式”以管理员权限运行内核，macOS 与 Linux 则需要输入管理员密码或授予 `CAP_NET_ADMIN` 权限。
+- **排错要点**：如果开启 TUN 后所有国内网站也打不开，通常是本地网卡 DNS 冲突或同时运行了其他虚拟网卡软件（如企业办公 VPN、网游加速器），请先退出冲突软件后再重启 TUN。
+
+## 六、Mihomo 常见错误与快速排查
+
+1. **订阅解析报错（YAML 格式错误或不支持协议）**：确认客户端版本为最新 Mihomo 内核版本，切勿使用旧版 Clash。
+2. **连接成功但部分国内软件卡顿**：检查 `fake-ip-filter` 是否包含了常见的国内软件域名，或在特殊情况下临时切回系统代理模式测试。
+3. **规则不生效**：确认界面顶部运行模式处于 **Rule（规则）** 而非 Global（全局）或 Direct（直连）。
+
+延伸阅读推荐：[Clash Verge Rev 完整配置教程](/clients/clash-verge-rev/)、[sing-box 客户端与协议说明](/clients/sing-box/) 以及 [节点超时与连接异常排查](/troubleshooting/node-timeout/)。
+
+
+## 七、Mihomo 订阅覆写（Merge / Script）实战技巧
+
+在实际使用中，机场官方下发的订阅链接在每次自动更新时都会把本地修改过的配置覆盖掉。为了既能享受官方定期更新节点的便利，又能长期保留自己的个性化规则，Mihomo 生态客户端（Clash Verge Rev 与 Mihomo Party）均支持「配置覆写（Profiles Override / Merge）」机制：
+
+- **追加自定义规则（Append Rules）**：如果您日常办公需要让公司内部域名直连，或者让某个冷门海外学术站点强制走美国节点，只需在覆写配置中插入一条 `DOMAIN-SUFFIX` 规则即可，更新订阅时不会丢失。
+- **自定义 DNS 过滤（Fake-IP Filter）**：当您发现某些国内网银安全控件、校园网认证页面或特定游戏反作弊程序在 Fake-IP 模式下无法弹出时，可将对应域名加入 `fake-ip-filter` 列表中，令其直接返回真实物理 IP，既不影响其他海外网站的防污染解析，又能彻底解决局域网兼容性问题。
+- **合理利用 `url-test` 容差（Tolerance）**：在策略组中设置适当的测速容差（如 `50ms`），可以防止系统因为两条线路延迟相差仅 10ms 就频繁切换出口 IP，从而有效减少 AI 服务与流媒体登录态被风控拦截的概率。
+
+## 八、日常维护与版本升级建议
+
+由于 Mihomo 核心迭代迅速，建议每 1–2 个月关注一次图形客户端的版本更新公告，确保内置核心与 GeoIP/GeoSite 规则数据库保持在较新状态。规则库过老可能导致新近出现的国内云服务或海外流媒体域名分流不精准，定期更新规则库能让国内直连体验更加丝滑，同时避免浪费 1x 倍率的宝贵月度流量配额。

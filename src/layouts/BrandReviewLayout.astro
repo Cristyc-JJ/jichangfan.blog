@@ -1,0 +1,354 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumb, { type BreadcrumbItem } from '../components/Breadcrumb.astro';
+import { AIRPORTS, type AirportBrand } from '../data/airports';
+import { getBrandDeepReview } from '../data/brand-reviews';
+import { buildArticleSchema, buildBreadcrumbSchema, buildFaqSchema } from '../utils/seo';
+import { getCycleLabel, sortPlansByCycle } from '../utils/brands';
+import { SITE } from '../config/site';
+import { CheckCircle2, ExternalLink, Globe, Laptop, Sparkles, Tag, Tv } from '@lucide/astro';
+
+interface Props {
+  brand: AirportBrand;
+}
+
+const { brand } = Astro.props;
+const sortedPlans = sortPlansByCycle(brand.plans);
+const relatedBrands = AIRPORTS.filter((a) => a.slug !== brand.slug).slice(0, 4);
+const deepReview = getBrandDeepReview(brand.slug);
+
+const breadcrumbs: BreadcrumbItem[] = [
+  { label: '首页', href: '/' },
+  { label: '机场品牌库', href: '/brands/' },
+  { label: `${brand.name} (${brand.englishName})` },
+];
+
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const schemas: Record<string, unknown>[] = [
+  buildBreadcrumbSchema(breadcrumbs),
+  buildArticleSchema({
+    title: `${brand.name}（${brand.englishName}）深度评测与套餐价格全解`,
+    description: brand.description,
+    url: canonicalUrl,
+    dateModified: brand.updatedAt,
+  }),
+];
+if (deepReview && deepReview.faqs.length > 0) {
+  schemas.push(buildFaqSchema(deepReview.faqs));
+}
+---
+
+<BaseLayout
+  title={`${brand.name}（${brand.englishName}）深度评测与套餐价格`}
+  description={brand.description}
+  schemas={schemas}
+>
+  <div class="w-[94%] max-w-[1500px] mx-auto py-6 sm:py-8 space-y-6">
+    <Breadcrumb items={breadcrumbs} />
+
+    <!-- 1. 品牌 Logo 和 Hero · 2. 品牌完整介绍 · 16. 品牌入口 -->
+    <section class="jcf-card p-6 sm:p-8">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-200">
+        <div class="flex items-start gap-4 sm:gap-5">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-slate-200 bg-slate-50/70 p-2 flex items-center justify-center shrink-0">
+            <img
+              src={brand.logo}
+              alt={`${brand.name} (${brand.englishName}) Logo`}
+              width="64"
+              height="64"
+              class="w-full h-full object-contain"
+            />
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span
+                class:list={[
+                  'px-2.5 py-0.5 rounded-full text-[12px] font-semibold border',
+                  brand.recommendationLevel === 'core'
+                    ? 'bg-blue-600 text-white border-blue-600'
+                    : 'bg-slate-100 text-slate-700 border-slate-200',
+                ]}
+              >
+                {brand.recommendationBadge}
+              </span>
+              <span class="px-2.5 py-0.5 rounded-full text-[12px] font-medium bg-blue-50 text-blue-700 border border-blue-200">
+                {brand.routeType}
+              </span>
+              <span class="text-[12px] text-slate-400">更新于 {brand.updatedAt}</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-slate-900">
+              {brand.name}（{brand.englishName}）深度评测与套餐解析
+            </h1>
+            <p class="text-[14.5px] font-semibold text-blue-700 mt-1">{brand.tagline}</p>
+            <p class="text-[15px] text-slate-600 mt-2 max-w-3xl leading-relaxed">{brand.description}</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0 lg:w-56">
+          <a
+            href={brand.registerUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[14.5px] font-semibold transition-colors"
+          >
+            <span>访问官方注册入口</span>
+            <ExternalLink class="w-4 h-4" />
+          </a>
+          <div class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[13px]">
+            <span class="text-slate-500">参考优惠码</span>
+            <span class="font-mono font-bold text-blue-700">{brand.promoCode}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 核心线路架构 · 4. 套餐价格总览 · 6. 流量倍率 · 7. 节点 · 8. 协议 · 10. 多设备 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 pt-6 text-[13.5px]">
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+          <div class="text-slate-500 text-[12px] mb-1">最低月付参考</div>
+          <div class="text-xl font-bold text-slate-900 tabular-nums">
+            ¥{brand.lowestMonthlyPrice}
+            <span class="text-[12px] font-normal text-slate-500">/月起</span>
+          </div>
+          <div class="text-[12px] text-slate-500 mt-0.5">{brand.lowestMonthlyTraffic}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+          <div class="text-slate-500 text-[12px] mb-1">核心线路与倍率</div>
+          <div class="font-bold text-slate-900">{brand.routeType}</div>
+          <div class="text-[12px] text-slate-500 mt-0.5">倍率：{brand.trafficMultiplier}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+          <div class="text-slate-500 text-[12px] mb-1">节点规模与协议</div>
+          <div class="font-bold text-slate-900">{brand.nodeCount}</div>
+          <div class="text-[12px] text-slate-500 mt-0.5">{brand.protocols.join(' / ')}</div>
+        </div>
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+          <div class="text-slate-500 text-[12px] mb-1">设备限制与售后</div>
+          <div class="font-bold text-slate-900">{brand.deviceLimit}</div>
+          <div class="text-[12px] text-slate-500 mt-0.5">{brand.refundPolicy}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 完整套餐表（严格按 月付 → 季付 → 半年付 → 年付 → 一次性） -->
+    <section class="jcf-card overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-[17px] font-bold text-slate-900 m-0">完整套餐价格表（按月付 → 季付 → 半年付 → 年付 → 一次性排列）</h2>
+        <span class="text-[12.5px] text-slate-500">共 {sortedPlans.length} 项套餐记录</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-[14px] tabular-nums">
+          <thead>
+            <tr class="bg-slate-50/70 border-b border-slate-200 text-slate-700">
+              <th class="py-3 px-4 font-semibold">计费周期</th>
+              <th class="py-3 px-4 font-semibold">套餐名称</th>
+              <th class="py-3 px-4 font-semibold">明确标价</th>
+              <th class="py-3 px-4 font-semibold">流量配额</th>
+              <th class="py-3 px-4 font-semibold">流量倍率</th>
+              <th class="py-3 px-4 font-semibold">设备限制</th>
+              <th class="py-3 px-4 font-semibold">备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedPlans.map((plan) => (
+              <tr class="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/50">
+                <td class="py-3 px-4 font-semibold text-blue-700 whitespace-nowrap">{getCycleLabel(plan.billingCycle)}</td>
+                <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">{plan.planName}</td>
+                <td class="py-3 px-4 font-bold text-slate-900 whitespace-nowrap">
+                  ¥{plan.price}
+                  {plan.discountedPrice && (
+                    <span class="ml-1.5 text-[12px] font-medium text-emerald-700">（折后 ¥{plan.discountedPrice}）</span>
+                  )}
+                </td>
+                <td class="py-3 px-4 text-slate-700 whitespace-nowrap">{plan.traffic}</td>
+                <td class="py-3 px-4 text-slate-600">{plan.trafficMultiplier}</td>
+                <td class="py-3 px-4 text-slate-600">{plan.deviceLimit}</td>
+                <td class="py-3 px-4 text-[12.5px] text-slate-500">{plan.note ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7-13. 技术规格、客户端、AI与流媒体、品牌特色、使用场景 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <section class="jcf-card p-6">
+        <h2 class="text-[16.5px] font-bold text-slate-900 flex items-center gap-2 mb-3">
+          <Globe class="w-4 h-4 text-blue-600" />
+          <span>节点地区与协议支持</span>
+        </h2>
+        <p class="text-[13.5px] text-slate-600 mb-3"><strong>节点规模：</strong>{brand.nodeCount}</p>
+        <div class="flex flex-wrap gap-1.5 mb-4">
+          {brand.nodeRegions.map((reg) => (
+            <span class="px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 text-[12.5px] font-medium">{reg}</span>
+          ))}
+        </div>
+        <div class="text-[13px] text-slate-600">
+          <strong>支持协议：</strong>{brand.protocols.join('、')}
+        </div>
+      </section>
+
+      <section class="jcf-card p-6">
+        <h2 class="text-[16.5px] font-bold text-slate-900 flex items-center gap-2 mb-3">
+          <Laptop class="w-4 h-4 text-cyan-700" />
+          <span>客户端兼容与多设备支持</span>
+        </h2>
+        <p class="text-[13.5px] text-slate-600 mb-3"><strong>设备限制：</strong>{brand.deviceLimit}</p>
+        <div class="flex flex-wrap gap-1.5 mb-4">
+          {brand.clientCompatibility.map((cli) => (
+            <span class="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 text-[12.5px] font-medium border border-blue-100">{cli}</span>
+          ))}
+        </div>
+        <a href="/clients/clash-verge-rev/" class="text-[13px] text-blue-600 hover:underline font-medium">
+          查看客户端导入配置教程 →
+        </a>
+      </section>
+
+      <section class="jcf-card p-6">
+        <h2 class="text-[16.5px] font-bold text-slate-900 flex items-center gap-2 mb-3">
+          <Sparkles class="w-4 h-4 text-blue-600" />
+          <span>AI 工具与流媒体兼容资料</span>
+        </h2>
+        <div class="space-y-3 text-[13.5px] text-slate-600">
+          <div>
+            <div class="font-semibold text-slate-800 mb-0.5">AI 服务支持</div>
+            <p class="m-0 leading-relaxed">{brand.aiSupport}</p>
+          </div>
+          <div>
+            <div class="font-semibold text-slate-800 flex items-center gap-1.5 mb-0.5">
+              <Tv class="w-3.5 h-3.5 text-cyan-700" />
+              <span>流媒体支持</span>
+            </div>
+            <p class="m-0 leading-relaxed">{brand.streamingSupport}</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 12-15. 品牌特色、使用场景、优缺点分析、优惠码说明 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="jcf-card p-6">
+        <h2 class="text-[17px] font-bold text-slate-900 mb-3">优势分析与品牌特色</h2>
+        <ul class="space-y-2.5 text-[14px] text-slate-700">
+          {brand.advantages.map((adv) => (
+            <li class="flex items-start gap-2.5">
+              <CheckCircle2 class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <span>{adv}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="jcf-card p-6">
+        <h2 class="text-[17px] font-bold text-slate-900 mb-3">使用限制与适用场景</h2>
+        <ul class="space-y-2 text-[14px] text-slate-700 list-disc pl-5 mb-4">
+          {brand.limitations.map((lim) => (
+            <li>{lim}</li>
+          ))}
+        </ul>
+        <div class="pt-3 border-t border-slate-100">
+          <div class="text-[12.5px] font-semibold text-slate-500 mb-2">推荐适用场景</div>
+          <div class="flex flex-wrap gap-2">
+            {brand.suitableFor.map((sf) => (
+              <span class="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 text-[12.5px] font-medium border border-blue-200">{sf}</span>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 15. 优惠码说明与官方注册入口高亮条 -->
+    <section class="rounded-2xl bg-[#eff5ff] border border-blue-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-blue-700">
+          <Tag class="w-4 h-4" />
+          <span>优惠码与注册说明</span>
+        </div>
+        <div class="text-[16px] font-bold text-slate-900">
+          参考优惠码：<code class="px-2 py-0.5 rounded bg-white border border-blue-200 text-blue-700 font-mono">{brand.promoCode}</code>
+        </div>
+        <p class="text-[13.5px] text-slate-600 m-0">{brand.promoNote} · {brand.trialPolicy}</p>
+      </div>
+      <a
+        href={brand.registerUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[14.5px] font-semibold transition-colors shrink-0"
+      >
+        <span>前往 {brand.name} 官方注册</span>
+        <ExternalLink class="w-4 h-4" />
+      </a>
+    </section>
+
+    <!-- 深度评测正文与品牌独立常见问题 -->
+    <article class="jcf-card p-6 sm:p-8 jcf-prose">
+      <div class="jcf-answer-box p-4 mb-6 not-prose">
+        <div class="text-[12px] font-bold text-blue-700 uppercase tracking-wider mb-1">Answer-First 核心结论</div>
+        <p class="text-[14.5px] text-slate-800 leading-relaxed m-0">{brand.reviewContent}</p>
+      </div>
+
+      {deepReview ? (
+        <>
+          {deepReview.sections.map((sec) => (
+            <section id={sec.id}>
+              <h2>{sec.title}</h2>
+              {sec.paragraphs.map((p) => (
+                <p>{p}</p>
+              ))}
+            </section>
+          ))}
+
+          {deepReview.faqs.length > 0 && (
+            <section id="brand-faq">
+              <h2>{brand.name} 常见问题 FAQ</h2>
+              {deepReview.faqs.map((faq) => (
+                <div class="mb-4">
+                  <h3>{faq.question}</h3>
+                  <p>{faq.answer}</p>
+                </div>
+              ))}
+            </section>
+          )}
+        </>
+      ) : (
+        <p>{brand.reviewContent}</p>
+      )}
+    </article>
+
+    <!-- 18. 相关品牌对比 & 19. 相关文章 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <section class="jcf-card p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-[17px] font-bold text-slate-900">相关品牌对比</h2>
+          <a href="/compare/" class="text-[13px] text-blue-600 hover:underline">完整 12 家套餐对比 →</a>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {relatedBrands.map((rb) => (
+            <a href={`/brands/${rb.slug}/`} class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 transition-colors">
+              <div class="w-10 h-10 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0">
+                <img src={rb.logo} alt={`${rb.name} Logo`} width="32" height="32" class="w-full h-full object-contain" />
+              </div>
+              <div class="min-w-0">
+                <div class="text-[14px] font-bold text-slate-900 truncate">{rb.name}</div>
+                <div class="text-[12px] text-slate-500 truncate">¥{rb.discountedMonthlyPrice ?? rb.startingMonthlyPrice}/月起 · {rb.routeType}</div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section class="jcf-card p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-[17px] font-bold text-slate-900">相关教程与选购指南</h2>
+          <a href="/knowledge/" class="text-[13px] text-blue-600 hover:underline">网络知识库 →</a>
+        </div>
+        <ul class="space-y-2.5 text-[14px]">
+          <li><a href="/guides/how-to-choose/" class="text-blue-600 hover:underline">新手如何挑选机场？完整选购步骤与避坑清单</a></li>
+          <li><a href="/knowledge/iepl-vs-bgp/" class="text-blue-600 hover:underline">IEPL 与 IPLC 专线是什么？和 BGP 中转有什么区别</a></li>
+          <li><a href="/clients/clash-verge-rev/" class="text-blue-600 hover:underline">Clash Verge Rev 安装与订阅配置教程</a></li>
+          <li><a href="/troubleshooting/node-timeout/" class="text-blue-600 hover:underline">机场节点全部超时（Timeout）连不上怎么办？</a></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</BaseLayout>

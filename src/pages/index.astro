@@ -1,0 +1,699 @@
+---
+import { getCollection } from 'astro:content';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  ChevronDown,
+  Compass,
+  Database,
+  ExternalLink,
+  HelpCircle,
+  Laptop,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  TrendingUp,
+} from '@lucide/astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CoreBrandRowCard from '../components/CoreBrandRowCard.astro';
+import DetailedBrandCard from '../components/DetailedBrandCard.astro';
+import TechIllustrations from '../components/TechIllustrations.astro';
+import { AIRPORTS, CORE_RECOMMENDED_AIRPORTS } from '../data/airports';
+import { RANKING_CATEGORIES, SITE } from '../config/site';
+import { buildFaqSchema } from '../utils/seo';
+
+const guides = await getCollection('guides');
+const knowledge = await getCollection('knowledge');
+const clients = await getCollection('clients');
+const tutorials = await getCollection('tutorials');
+const troubleshooting = await getCollection('troubleshooting');
+
+const latestArticles = [
+  ...guides.map((e) => ({ ...e.data, href: `/guides/${e.id}/`, label: '选购指南' })),
+  ...knowledge.map((e) => ({ ...e.data, href: `/knowledge/${e.id}/`, label: '网络知识库' })),
+  ...clients.map((e) => ({ ...e.data, href: `/clients/${e.id}/`, label: '客户端教程' })),
+  ...tutorials.map((e) => ({ ...e.data, href: `/tutorials/${e.id}/`, label: '使用教程' })),
+  ...troubleshooting.map((e) => ({ ...e.data, href: `/troubleshooting/${e.id}/`, label: '故障排查' })),
+]
+  .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  .slice(0, 6);
+
+const primaryBrand = CORE_RECOMMENDED_AIRPORTS[0];
+
+const homeFaqs = [
+  {
+    question: '机场翻（jichangfan.blog）的核心推荐顺序是如何确定的？',
+    answer: '本站第一梯队核心推荐依次为：第一主推「边缘节点（EdgeNova）」、第二推荐「极连云（JiLianYun）」、第三推荐「光年梯（Lightyear）」；其余 9 家机场均已完整录入品牌数据库，展示客观套餐、线路与协议资料，不赋予第四至第十二名的评价排名。',
+  },
+  {
+    question: '为什么首页价格对比区只展示最低月付价格？',
+    answer: '为帮助用户快速建立直观的月度门槛对照，首页仅展示各品牌标准月付最低起步价（不混入年付折算或一次性流量包价格）。如需查看季付、半年付、年付及一次性完整档位，可进入各品牌详情页或五周期套餐中心。',
+  },
+  {
+    question: '12 家机场的流量倍率都是 1x 吗？',
+    answer: '是的。本站收录的全部 12 家机场统一为 1x 倍率，无隐性高倍率扣费，1GB 套餐配额即对应 1GB 实际可用流量。',
+  },
+  {
+    question: '新手第一次购买机场建议优先关注哪些方面？',
+    answer: '建议先对比最低月付门槛、确认全节点 1x 倍率及线路类型（如 IPLC/IEPL 专线或 BGP 中转），并优先使用 Clash Verge Rev、Mihomo 或 Shadowrocket 等主流客户端导入订阅。',
+  },
+];
+
+const quickTags = ['边缘节点', '极连云', '光年梯', 'IPLC 专线', '1x 倍率', 'Clash Verge Rev'];
+
+const itemListSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: '机场翻核心推荐品牌',
+  itemListElement: CORE_RECOMMENDED_AIRPORTS.map((brand) => ({
+    '@type': 'ListItem',
+    position: brand.recommendationOrder,
+    name: brand.name,
+    url: new URL(`/brands/${brand.slug}/`, SITE.url).toString(),
+  })),
+};
+---
+
+<BaseLayout
+  title={`${SITE.name}｜2026机场推荐、排行榜与12家品牌深度评测`}
+  description={SITE.description}
+  schemas={[buildFaqSchema(homeFaqs), itemListSchema]}
+>
+  <!-- 01. Hero 首屏：浅色动态科技编辑风 + 边缘节点视觉中心 -->
+  <section class="relative overflow-hidden bg-gradient-to-b from-[#f3f7ff] via-[#fafcff] to-[#ffffff] border-b border-slate-200/90">
+    <!-- 浅色动态科技背景层 -->
+    <div class="absolute inset-0 jcf-bg-dots opacity-70 pointer-events-none" />
+    <div class="absolute inset-0 jcf-bg-grid opacity-55 pointer-events-none" />
+    <div class="absolute -top-24 -left-20 w-96 h-96 rounded-full bg-blue-200/35 blur-3xl jcf-animate-drift pointer-events-none" />
+    <div class="absolute top-12 right-10 w-[420px] h-[420px] rounded-full bg-cyan-200/30 blur-3xl jcf-animate-drift pointer-events-none" style="animation-delay: -6s;" />
+    <div class="absolute -bottom-24 left-1/3 w-80 h-80 rounded-full bg-indigo-200/25 blur-3xl jcf-animate-drift pointer-events-none" style="animation-delay: -10s;" />
+    <TechIllustrations variant="hero-network" />
+
+    <div class="relative z-10 w-[94%] max-w-[1500px] mx-auto py-8 sm:py-12">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+        <!-- 左侧主视觉 -->
+        <div class="lg:col-span-6 space-y-5">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/90 border border-blue-200/90 shadow-xs text-blue-700 text-[12.5px] font-semibold">
+            <ShieldCheck class="w-4 h-4 text-blue-600" />
+            <span>{SITE.name} {SITE.enName} · {SITE.slogan}</span>
+          </div>
+
+          <div class="space-y-3">
+            <h1 class="text-3xl sm:text-4xl lg:text-[44px] font-extrabold text-slate-900 leading-[1.18] tracking-tight">
+              2026 <span class="text-blue-600">优质机场推荐</span>、品牌排行榜与<br class="hidden sm:inline" />全站网络服务深度评测门户
+            </h1>
+            <p class="text-base sm:text-lg font-semibold text-slate-700 leading-snug">
+              覆盖 12 家机场品牌档案 · IPLC/IEPL 专线解析 · 最低月付对比 · 客户端实战教程
+            </p>
+          </div>
+
+          <p class="text-[15.5px] text-slate-600 leading-relaxed max-w-xl">
+            专注中文网络服务选购与技术科普。完整收录 12 家机场真实 Logo、最低月付门槛、IPLC/IEPL 专线架构、全站统一 1x 倍率与官方注册入口，助您高效对比、轻松选型。
+          </p>
+
+          <!-- 醒目搜索框（聚焦高亮） -->
+          <div>
+            <button
+              type="button"
+              data-open-search
+              class="w-full flex items-center justify-between px-4 py-3.5 rounded-2xl bg-white/95 hover:bg-white border border-blue-200 hover:border-blue-400 shadow-[0_4px_20px_rgba(37,99,235,0.08)] text-slate-500 text-[14.5px] transition-all cursor-pointer group"
+            >
+              <span class="inline-flex items-center gap-3 min-w-0">
+                <Search class="w-4.5 h-4.5 text-blue-600 shrink-0 group-hover:scale-110 transition-transform" />
+                <span class="truncate">搜索机场品牌（边缘节点 / 极连云 / 光年梯）、协议或教程...</span>
+              </span>
+              <kbd class="hidden sm:inline-block px-2 py-0.5 text-[11.5px] font-mono bg-slate-50 border border-slate-200 rounded text-slate-500 shrink-0">Ctrl K</kbd>
+            </button>
+            <div class="flex flex-wrap items-center gap-1.5 mt-2.5 text-[12.5px]">
+              <span class="text-slate-500 font-medium">热门检索：</span>
+              {quickTags.map((tag) => (
+                <button
+                  type="button"
+                  data-open-search
+                  class="px-2.5 py-0.5 rounded-full bg-white/85 hover:bg-blue-600 hover:text-white border border-slate-200/90 text-slate-700 transition-colors cursor-pointer"
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <!-- 双核心按钮 -->
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="/rankings/"
+              class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-[14.5px] font-semibold shadow-[0_6px_18px_rgba(37,99,235,0.25)] transition-all hover:-translate-y-0.5"
+            >
+              <span>查看机场排行榜</span>
+              <ArrowRight class="w-4 h-4" />
+            </a>
+            <a
+              href="/brands/"
+              class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white/95 hover:bg-white border border-slate-300 hover:border-blue-300 text-slate-800 text-[14.5px] font-semibold shadow-xs transition-all hover:-translate-y-0.5"
+            >
+              <span>浏览 12 家品牌库</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 右侧主视觉：边缘节点科技视觉展示区（半透明雾蓝渐变 + 悬浮数据标签 + 节点轨迹） -->
+        <div class="lg:col-span-6 relative">
+          <!-- 悬浮数据标签（桌面端） -->
+          <div class="hidden sm:flex items-center gap-1.5 absolute -top-3 right-6 z-20 px-3 py-1 rounded-full bg-white/95 border border-blue-200 shadow-sm text-[12px] font-semibold text-blue-700 jcf-animate-float">
+            <Sparkles class="w-3.5 h-3.5 text-cyan-600" />
+            <span>200+ 全球节点 · 不限设备</span>
+          </div>
+
+          <div class="relative rounded-3xl bg-gradient-to-br from-[#eaf2ff]/95 via-white/90 to-[#e6f7ff]/90 border border-blue-200/90 p-6 sm:p-7 shadow-[0_16px_44px_rgba(37,99,235,0.12)] jcf-sheen">
+            <!-- 内部装饰光斑与细网格 -->
+            <div class="absolute top-0 right-0 w-44 h-44 bg-blue-300/20 rounded-full blur-2xl pointer-events-none" />
+
+            <div class="relative z-10">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600 text-white text-[12px] font-bold shadow-xs">
+                  <Award class="w-3.5 h-3.5" />
+                  <span>第一主推 · 核心推荐</span>
+                </span>
+                <span class="text-[12.5px] font-semibold text-cyan-700 bg-cyan-50/90 border border-cyan-200 px-2.5 py-0.5 rounded-full">
+                  {primaryBrand.routeType}
+                </span>
+              </div>
+
+              <!-- 品牌头：真实 Logo + 中英文名（纯品牌展示，不放价格） -->
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-blue-100">
+                <div class="flex items-center gap-4">
+                  <div class="w-16 h-16 rounded-2xl border border-blue-200 bg-white p-2 flex items-center justify-center shadow-xs shrink-0">
+                    <img
+                      src={primaryBrand.logo}
+                      alt={`${primaryBrand.name} (${primaryBrand.englishName}) Logo`}
+                      width="52"
+                      height="52"
+                      class="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div>
+                    <div class="flex items-baseline gap-2">
+                      <h2 class="text-2xl font-extrabold text-slate-900">{primaryBrand.name}</h2>
+                      <span class="text-[13.5px] font-semibold text-slate-400">{primaryBrand.englishName}</span>
+                    </div>
+                    <div class="text-[13px] font-medium text-blue-700 mt-0.5">{primaryBrand.tagline}</div>
+                  </div>
+                </div>
+
+                <div class="sm:text-right shrink-0">
+                  <span class="inline-flex items-center px-3 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[12.5px] font-bold">
+                    全节点 1x 倍率
+                  </span>
+                </div>
+              </div>
+
+              <p class="text-[14px] text-slate-700 leading-relaxed my-4">
+                定位高端全线 IPLC 专线架构，覆盖 200+ 全球节点，全节点 1x 倍率透明计费且不限同时在线设备数。支持 V2Ray / Trojan / Shadowsocks 主流协议，兼顾晚高峰稳定性、AI 工具办公与 4K 流媒体需求。
+              </p>
+
+              <!-- 关键技术指标横条（纯技术展示，不含价格） -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5 text-[12.5px]">
+                <div class="rounded-xl bg-white/85 border border-blue-100 px-3 py-2">
+                  <div class="text-slate-400 text-[11px]">线路架构</div>
+                  <div class="font-bold text-slate-900">{primaryBrand.shortRoute}</div>
+                </div>
+                <div class="rounded-xl bg-white/85 border border-blue-100 px-3 py-2">
+                  <div class="text-slate-400 text-[11px]">节点规模</div>
+                  <div class="font-bold text-slate-900">{primaryBrand.nodeCount}</div>
+                </div>
+                <div class="rounded-xl bg-white/85 border border-blue-100 px-3 py-2">
+                  <div class="text-slate-400 text-[11px]">设备支持</div>
+                  <div class="font-bold text-slate-900">不限设备数</div>
+                </div>
+                <div class="rounded-xl bg-white/85 border border-blue-100 px-3 py-2">
+                  <div class="text-slate-400 text-[11px]">优惠码</div>
+                  <div class="font-mono font-bold text-blue-700">{primaryBrand.promoCode}</div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3">
+                <a
+                  href={`/brands/${primaryBrand.slug}/`}
+                  class="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 text-[13.5px] font-semibold transition-colors"
+                >
+                  <span>查看评测</span>
+                  <ArrowRight class="w-4 h-4" />
+                </a>
+                <a
+                  href={primaryBrand.registerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-[13.5px] font-semibold shadow-sm transition-all"
+                >
+                  <span>官方入口</span>
+                  <ExternalLink class="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02. 三大主推品牌（桌面端一行横向排列三张精致卡片，手机端纵向堆叠） -->
+  <section class="relative py-9 bg-gradient-to-b from-white to-[#f6f9ff] border-b border-slate-200/80" aria-labelledby="sec-core-brands">
+    <div class="w-[94%] max-w-[1500px] mx-auto">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+        <div>
+          <h2 id="sec-core-brands" class="text-xl sm:text-2xl font-bold text-slate-900">
+            三大核心主推品牌
+          </h2>
+          <p class="text-[14px] text-slate-600 mt-0.5">
+            固定推荐顺位：1. 边缘节点 → 2. 极连云 → 3. 光年梯，统一 1x 倍率透明计费。
+          </p>
+        </div>
+        <a href="/recommend/" class="text-[13.5px] font-semibold text-blue-600 hover:underline">查看推荐专题 →</a>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {CORE_RECOMMENDED_AIRPORTS.map((brand) => (
+          <CoreBrandRowCard brand={brand} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <div class="w-[94%] max-w-[1500px] mx-auto py-9 space-y-11">
+    <!-- 02.5 12 家机场品牌详细档案卡片（不含价格，专注线路/协议/节点/设备/AI与流媒体详尽信息） -->
+    <section class="jcf-reveal" aria-labelledby="sec-detailed-cards">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-5">
+        <div>
+          <h2 id="sec-detailed-cards" class="text-xl sm:text-2xl font-bold text-slate-900">
+            12 家机场品牌详细档案卡片
+          </h2>
+          <p class="text-[14px] text-slate-600 mt-0.5">
+            聚焦线路架构、节点地区、协议支持、设备限制及 AI/流媒体兼容性（价格对照请见下方总览表与最低月付区）。
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="home-detail-search"
+            type="search"
+            placeholder="筛选品牌名称..."
+            class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-[13.5px] text-slate-800 w-44 focus:outline-none focus:border-blue-500"
+          />
+          <select
+            id="home-detail-route"
+            aria-label="按线路筛选详细卡片"
+            class="px-3 py-2 rounded-lg border border-slate-300 bg-white text-[13.5px] text-slate-800 focus:outline-none focus:border-blue-500"
+          >
+            <option value="all">全部线路</option>
+            <option value="IPLC">IPLC 专线</option>
+            <option value="IEPL">IEPL 专线</option>
+            <option value="BGP">BGP 中转</option>
+          </select>
+          <button
+            id="home-detail-reset"
+            type="button"
+            class="px-3 py-2 rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200/70 text-[13px] font-medium text-slate-700 cursor-pointer"
+          >
+            重置
+          </button>
+        </div>
+      </div>
+
+      <div id="home-detail-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {AIRPORTS.map((brand) => (
+          <div
+            data-detail-card
+            data-name={`${brand.name} ${brand.englishName}`.toLowerCase()}
+            data-route={brand.routeType}
+          >
+            <DetailedBrandCard brand={brand} />
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 03. 12 家机场品牌数据库总览（桌面端 7 列无横向滚动，移动端自动转卡片） -->
+    <section class="jcf-reveal" aria-labelledby="sec-all-overview">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <div>
+          <h2 id="sec-all-overview" class="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <Database class="w-5 h-5 text-blue-600" />
+            <span>12 家机场品牌数据库总览</span>
+          </h2>
+          <p class="text-[14px] text-slate-600 mt-0.5">
+            全库 12 家品牌核心参数直览（无横向滚动条），全部统一 1x 倍率。
+          </p>
+        </div>
+        <a href="/brands/" class="text-[13.5px] font-semibold text-blue-600 hover:underline">品牌库筛选与卡片视图 →</a>
+      </div>
+
+      <div class="hidden md:block jcf-card overflow-hidden">
+        <table class="w-full table-fixed text-left border-collapse text-[14px] tabular-nums">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-slate-700">
+              <th class="py-3.5 px-4 font-semibold w-[17%]">品牌</th>
+              <th class="py-3.5 px-3 font-semibold w-[13%]">最低月付</th>
+              <th class="py-3.5 px-3 font-semibold w-[16%]">代表流量</th>
+              <th class="py-3.5 px-3 font-semibold w-[18%]">线路</th>
+              <th class="py-3.5 px-3 font-semibold w-[8%] text-center">倍率</th>
+              <th class="py-3.5 px-3 font-semibold w-[11%]">优惠码</th>
+              <th class="py-3.5 px-4 font-semibold w-[17%] text-right">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            {AIRPORTS.map((brand) => (
+              <tr class="border-b border-slate-100 last:border-b-0 hover:bg-blue-50/35 transition-colors">
+                <td class="py-3 px-4">
+                  <a href={`/brands/${brand.slug}/`} class="flex items-center gap-2.5 font-bold text-slate-900 hover:text-blue-600">
+                    <img
+                      src={brand.logo}
+                      alt={`${brand.name} Logo`}
+                      width="30"
+                      height="30"
+                      class="w-7.5 h-7.5 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shrink-0"
+                    />
+                    <span class="truncate">{brand.name}</span>
+                  </a>
+                </td>
+                <td class="py-3 px-3 font-bold text-blue-600">¥{brand.lowestMonthlyPrice}/月起</td>
+                <td class="py-3 px-3 text-slate-700">{brand.representativeTraffic}</td>
+                <td class="py-3 px-3 text-slate-700">{brand.shortRoute}</td>
+                <td class="py-3 px-3 text-center">
+                  <span class="inline-block px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-semibold text-[12.5px]">1x</span>
+                </td>
+                <td class="py-3 px-3 font-mono font-bold text-blue-700">{brand.promoCode}</td>
+                <td class="py-3 px-4 text-right whitespace-nowrap">
+                  <a href={`/brands/${brand.slug}/`} class="text-blue-600 hover:underline font-medium mr-3">详情</a>
+                  <a
+                    href={brand.registerUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-800 hover:text-blue-700 text-[13px] font-semibold transition-colors"
+                  >
+                    <span>官方入口</span>
+                    <ExternalLink class="w-3 h-3" />
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="md:hidden space-y-3">
+        {AIRPORTS.map((brand) => (
+          <div class="jcf-card p-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <a href={`/brands/${brand.slug}/`} class="flex items-center gap-2.5 min-w-0">
+                <img
+                  src={brand.logo}
+                  alt={`${brand.name} Logo`}
+                  width="36"
+                  height="36"
+                  class="w-9 h-9 rounded-lg border border-slate-200 bg-white object-contain p-0.5 shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="font-bold text-[15.5px] text-slate-900 truncate">{brand.name}</div>
+                  <div class="text-[12px] text-slate-500 truncate">{brand.shortRoute} · 1x 倍率</div>
+                </div>
+              </a>
+              <div class="text-right shrink-0 tabular-nums">
+                <div class="text-[16px] font-bold text-blue-600">¥{brand.lowestMonthlyPrice}/月起</div>
+                <div class="text-[11.5px] text-slate-500">{brand.representativeTraffic}</div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[13px]">
+              <span class="font-mono font-bold text-blue-700">优惠码：{brand.promoCode}</span>
+              <div class="flex items-center gap-2">
+                <a href={`/brands/${brand.slug}/`} class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-800 font-semibold">详情</a>
+                <a href={brand.registerUrl} target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold">官方入口</a>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 04. 12 家机场最低月付价格对比（每家仅展示最低月付） -->
+    <section class="jcf-reveal" aria-labelledby="sec-lowest-monthly">
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <div>
+          <h2 id="sec-lowest-monthly" class="text-xl sm:text-2xl font-bold text-slate-900">
+            12 家机场最低月付价格对比
+          </h2>
+          <p class="text-[14px] text-slate-600 mt-0.5">
+            每家仅展示标准最低月付价格与对应流量（统一 1x 倍率），不混入年付折算或一次性流量包。
+          </p>
+        </div>
+        <a href="/compare/" class="text-[13.5px] font-semibold text-blue-600 hover:underline">查看完整五周期套餐 →</a>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+        {AIRPORTS.map((brand) => (
+          <div class="jcf-card p-4 flex items-center justify-between gap-3 group hover:-translate-y-0.5">
+            <a href={`/brands/${brand.slug}/`} class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl border border-slate-200 bg-slate-50 p-1 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+                <img
+                  src={brand.logo}
+                  alt={`${brand.name} Logo`}
+                  width="32"
+                  height="32"
+                  class="w-full h-full object-contain"
+                />
+              </div>
+              <div class="min-w-0">
+                <div class="text-[15px] font-bold text-slate-900 truncate group-hover:text-blue-600">{brand.name}</div>
+                <div class="text-[12px] text-slate-500 truncate">{brand.lowestMonthlyTraffic} · 1x</div>
+              </div>
+            </a>
+
+            <div class="text-right shrink-0 tabular-nums">
+              <div class="text-[17px] font-bold text-blue-600 leading-none">
+                ¥{brand.lowestMonthlyPrice}<span class="text-[11.5px] font-normal text-slate-500">/月起</span>
+              </div>
+              <a
+                href={brand.registerUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="mt-1.5 inline-flex items-center gap-1 text-[12px] font-semibold text-slate-600 hover:text-blue-600"
+              >
+                <span>官方入口</span>
+                <ExternalLink class="w-3 h-3" />
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- 05. 机场排行榜入口（搭配原创线路架构示意 SVG） -->
+    <section class="jcf-reveal rounded-3xl bg-gradient-to-br from-[#eff5ff] via-[#f8fbff] to-white border border-blue-200/80 p-6 sm:p-8" aria-labelledby="sec-rankings">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-6">
+        <div class="space-y-1.5 max-w-xl">
+          <h2 id="sec-rankings" class="text-xl sm:text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <TrendingUp class="w-5 h-5 text-blue-600" />
+            <span>8 大机场排行榜专题</span>
+          </h2>
+          <p class="text-[14px] text-slate-600">
+            按综合推荐、性价比、稳定性、晚高峰、低价、大流量、IPLC/IEPL 专线与新手友好度分类呈现。
+          </p>
+          <a href="/rankings/" class="inline-flex items-center gap-1 text-[13.5px] font-semibold text-blue-600 hover:underline pt-1">
+            <span>进入排行榜总览</span>
+            <ArrowRight class="w-3.5 h-3.5" />
+          </a>
+        </div>
+        <div class="shrink-0">
+          <TechIllustrations variant="ranking-routes" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {RANKING_CATEGORIES.map((cat) => (
+          <a href={cat.href} class="rounded-xl bg-white/95 border border-slate-200/90 hover:border-blue-300 p-4 block group transition-all hover:-translate-y-0.5 shadow-xs">
+            <div class="font-bold text-[15px] text-slate-900 group-hover:text-blue-600 transition-colors">{cat.title}</div>
+            <p class="text-[13px] text-slate-600 mt-1 leading-relaxed">{cat.desc}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- 06. 品牌深度评测 -->
+    <section class="jcf-reveal" aria-labelledby="sec-reviews">
+      <div class="flex items-end justify-between gap-4 mb-4">
+        <div>
+          <h2 id="sec-reviews" class="text-xl sm:text-2xl font-bold text-slate-900">
+            12 家品牌深度评测档案
+          </h2>
+          <p class="text-[14px] text-slate-600 mt-0.5">进入独立详情页查看完整月/季/半年/年付/一次性套餐、节点地区与优缺点拆解。</p>
+        </div>
+        <a href="/brands/" class="text-[13.5px] font-semibold text-blue-600 hover:underline">全部品牌 →</a>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {AIRPORTS.map((brand) => (
+          <a href={`/brands/${brand.slug}/`} class="jcf-card p-3 flex items-center gap-2.5 group hover:-translate-y-0.5">
+            <div class="w-9 h-9 rounded-lg border border-slate-200 bg-slate-50 p-1 flex items-center justify-center shrink-0 transition-transform group-hover:scale-105">
+              <img src={brand.logo} alt={`${brand.name} Logo`} width="28" height="28" class="w-full h-full object-contain" />
+            </div>
+            <div class="min-w-0">
+              <div class="text-[13.5px] font-bold text-slate-900 group-hover:text-blue-600 truncate">{brand.name}</div>
+              <div class="text-[11.5px] text-slate-500 truncate">¥{brand.lowestMonthlyPrice}/月起</div>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- 07. 机场选购指南（配决策路径 SVG） · 08. 网络知识库与客户端教程 -->
+    <section class="jcf-reveal grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="jcf-card p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[18px] font-bold text-slate-900 flex items-center gap-2">
+            <Compass class="w-4 h-4 text-blue-600" />
+            <span>机场选购指南</span>
+          </h2>
+          <a href="/guides/" class="text-[13px] text-blue-600 hover:underline">全部指南 →</a>
+        </div>
+
+        <TechIllustrations variant="guide-flow" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[13.5px]">
+          <a href="/guides/how-to-choose/" class="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-800 font-medium">新手如何选择机场</a>
+          <a href="/packages/" class="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-800 font-medium">机场月付和年付区别</a>
+          <a href="/guides/how-to-choose/" class="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-800 font-medium">如何理解 1x 流量倍率</a>
+          <a href="/knowledge/iepl-vs-bgp/" class="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-800 font-medium">IPLC 与 IEPL 专线区别</a>
+          <a href="/compare/" class="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-800 font-medium">机场套餐如何比较</a>
+          <a href="/budget/" class="p-2.5 rounded-lg bg-slate-50 hover:bg-blue-50 border border-slate-200/80 text-slate-800 font-medium">按预算档位选择指南</a>
+        </div>
+      </div>
+
+      <div class="jcf-card p-5 sm:p-6 bg-gradient-to-br from-white to-[#f8fafc] flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-3.5">
+            <h2 class="text-[18px] font-bold text-slate-900 flex items-center gap-2">
+              <Laptop class="w-4 h-4 text-cyan-700" />
+              <span>网络知识库与客户端教程</span>
+            </h2>
+            <a href="/clients/" class="text-[13px] text-blue-600 hover:underline">教程中心 →</a>
+          </div>
+          <p class="text-[13.5px] text-slate-600 leading-relaxed mb-4">
+            覆盖 Windows、macOS、Android 与 iOS 主流开源客户端配置、订阅导入、TUN 模式及常见故障排查。
+          </p>
+          <div class="flex flex-wrap gap-2 text-[13px]">
+            <a href="/clients/clash-verge-rev/" class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 font-medium border border-blue-200">Clash Verge Rev</a>
+            <a href="/clients/clash-verge-rev/" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 font-medium border border-slate-200">Mihomo</a>
+            <a href="/clients/" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 font-medium border border-slate-200">Shadowrocket</a>
+            <a href="/clients/" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 font-medium border border-slate-200">sing-box</a>
+            <a href="/tutorials/import-subscription/" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 font-medium border border-slate-200">订阅导入教程</a>
+            <a href="/clients/clash-verge-rev/" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 font-medium border border-slate-200">TUN 模式</a>
+            <a href="/knowledge/iepl-vs-bgp/" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 font-medium border border-slate-200">DNS 与规则配置</a>
+            <a href="/troubleshooting/node-timeout/" class="px-3 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 font-medium border border-slate-200">节点超时排查</a>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200/70 pt-3 flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-600">
+          <span>支持快速按客户端名称站内搜索</span>
+          <a href="/knowledge/" class="text-blue-600 hover:underline font-semibold">进入网络知识库 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. FAQ（折叠交互） + 最新文章 -->
+    <div class="jcf-reveal grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <section class="lg:col-span-5 jcf-card p-5 sm:p-6" aria-labelledby="sec-latest">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 id="sec-latest" class="text-[18px] font-bold text-slate-900 flex items-center gap-2">
+            <BookOpen class="w-4 h-4 text-blue-600" />
+            <span>最新文章</span>
+          </h2>
+          <a href="/knowledge/" class="text-[13px] text-blue-600 hover:underline">更多内容 →</a>
+        </div>
+        <ul class="divide-y divide-slate-100">
+          {latestArticles.map((art) => (
+            <li class="py-2.5 first:pt-0 last:pb-0">
+              <a href={art.href} class="group flex items-start justify-between gap-3">
+                <div>
+                  <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600 mb-0.5">
+                    {art.label}
+                  </span>
+                  <div class="text-[14px] font-semibold text-slate-900 group-hover:text-blue-600 transition-colors">
+                    {art.title}
+                  </div>
+                </div>
+                <span class="text-[12px] text-slate-400 shrink-0 tabular-nums mt-1">{art.updatedAt}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section class="lg:col-span-7 jcf-card p-5 sm:p-6" aria-labelledby="sec-faq">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 id="sec-faq" class="text-[18px] font-bold text-slate-900 flex items-center gap-2">
+            <HelpCircle class="w-4 h-4 text-blue-600" />
+            <span>常见问题 FAQ</span>
+          </h2>
+          <a href="/faq/" class="text-[13px] text-blue-600 hover:underline">全部问答 →</a>
+        </div>
+        <div class="space-y-2.5">
+          {homeFaqs.map((faq, idx) => (
+            <details
+              open={idx === 0}
+              class="group rounded-xl bg-slate-50/90 border border-slate-200/80 px-4 py-3 open:bg-blue-50/40 open:border-blue-200 transition-colors"
+            >
+              <summary class="flex items-center justify-between gap-3 text-[14.5px] font-semibold text-slate-900 cursor-pointer list-none">
+                <span>{faq.question}</span>
+                <ChevronDown class="w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 group-open:rotate-180 group-open:text-blue-600" />
+              </summary>
+              <p class="text-[13.5px] text-slate-600 leading-relaxed mt-2 mb-0">{faq.answer}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  const detailSearch = document.getElementById('home-detail-search') as HTMLInputElement | null;
+  const detailRoute = document.getElementById('home-detail-route') as HTMLSelectElement | null;
+  const detailReset = document.getElementById('home-detail-reset');
+  const detailCards = document.querySelectorAll<HTMLElement>('[data-detail-card]');
+
+  function filterDetailCards() {
+    const q = (detailSearch?.value ?? '').trim().toLowerCase();
+    const r = detailRoute?.value ?? 'all';
+    detailCards.forEach((card) => {
+      const name = card.dataset.name ?? '';
+      const route = card.dataset.route ?? '';
+      const ok = (!q || name.includes(q)) && (r === 'all' || route.includes(r));
+      card.classList.toggle('hidden', !ok);
+    });
+  }
+
+  detailSearch?.addEventListener('input', filterDetailCards);
+  detailRoute?.addEventListener('change', filterDetailCards);
+  detailReset?.addEventListener('click', () => {
+    if (detailSearch) detailSearch.value = '';
+    if (detailRoute) detailRoute.value = 'all';
+    filterDetailCards();
+  });
+
+  const reveals = document.querySelectorAll('.jcf-reveal');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.08 }
+    );
+    reveals.forEach((el) => io.observe(el));
+  } else {
+    reveals.forEach((el) => el.classList.add('is-visible'));
+  }
+</script>

@@ -1,0 +1,116 @@
+---
+import { Search, X } from '@lucide/astro';
+---
+
+<div
+  id="search-modal"
+  class="fixed inset-0 z-50 hidden bg-slate-900/30 backdrop-blur-[2px] p-4 sm:pt-20"
+  role="dialog"
+  aria-modal="true"
+  aria-label="站内搜索"
+>
+  <div class="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl shadow-xl overflow-hidden">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-slate-50">
+      <div class="flex items-center gap-2 text-[14px] font-semibold text-slate-800">
+        <Search class="w-4 h-4 text-blue-600" />
+        <span>全站检索 · 机场翻 (Pagefind)</span>
+      </div>
+      <button
+        type="button"
+        id="search-modal-close"
+        class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-slate-500 hover:bg-slate-200/60 cursor-pointer"
+        aria-label="关闭搜索"
+      >
+        <X class="w-4 h-4" />
+      </button>
+    </div>
+
+    <div class="p-4 max-h-[70vh] overflow-y-auto">
+      <div id="pagefind-container"></div>
+      <div id="pagefind-fallback" class="hidden text-[14px] text-slate-600 py-6 text-center space-y-2">
+        <p class="font-medium text-slate-800">Pagefind 搜索索引将在构建后生成</p>
+        <p class="text-[13px] text-slate-500">请先运行 <code class="px-1.5 py-0.5 bg-slate-100 rounded">npm run build</code> 或通过快捷分类浏览。</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const modal = document.getElementById('search-modal');
+  const closeBtn = document.getElementById('search-modal-close');
+  const container = document.getElementById('pagefind-container');
+  const fallback = document.getElementById('pagefind-fallback');
+  let pagefindLoaded = false;
+
+  async function initPagefind() {
+    if (pagefindLoaded || !container) return;
+    try {
+      // 动态加载构建期生成的 Pagefind UI 资源
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = '/pagefind/pagefind-ui.css';
+      document.head.appendChild(link);
+
+      await new Promise<void>((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '/pagefind/pagefind-ui.js';
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error('Pagefind script not found'));
+        document.head.appendChild(script);
+      });
+
+      // @ts-ignore
+      if (window.PagefindUI) {
+        // @ts-ignore
+        new window.PagefindUI({
+          element: '#pagefind-container',
+          showSubResults: true,
+          showImages: false,
+          translations: {
+            placeholder: '搜索机场品牌、排行榜、客户端教程或故障排查...',
+            zero_results: '未找到与 “[SEARCH_TERM]” 相关的结果',
+          },
+        });
+        pagefindLoaded = true;
+      }
+    } catch {
+      fallback?.classList.remove('hidden');
+    }
+  }
+
+  function openSearch() {
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    initPagefind().then(() => {
+      setTimeout(() => {
+        const input = modal.querySelector('input');
+        input?.focus();
+      }, 60);
+    });
+  }
+
+  function closeSearch() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('[data-open-search]').forEach((btn) => {
+    btn.addEventListener('click', openSearch);
+  });
+  closeBtn?.addEventListener('click', closeSearch);
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeSearch();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (modal?.classList.contains('hidden')) openSearch();
+      else closeSearch();
+    } else if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      closeSearch();
+    }
+  });
+</script>

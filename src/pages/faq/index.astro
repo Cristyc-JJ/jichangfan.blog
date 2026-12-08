@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { FAQ_CATEGORIES } from '../../data/faq-data';
+import { buildBreadcrumbSchema, buildFaqSchema } from '../../utils/seo';
+import { ChevronDown, HelpCircle } from '@lucide/astro';
+
+const allFaqs = FAQ_CATEGORIES.flatMap((c) => c.items);
+const breadcrumbs = [
+  { label: '首页', href: '/' },
+  { label: '常见问题 FAQ' },
+];
+---
+
+<BaseLayout
+  title="机场常见问题 FAQ 中心（46 问全解：选购、流量、线路、客户端与排错）"
+  description="机场翻（jichangfan.blog）完整 FAQ 知识中心，系统解答机场选择、1x 倍率流量计算、IPLC/IEPL 专线、Clash/Shadowrocket 客户端、故障排查及 AI/流媒体共 46 个核心问题。"
+  schemas={[buildBreadcrumbSchema(breadcrumbs), buildFaqSchema(allFaqs)]}
+>
+  <div class="w-[94%] max-w-[1500px] mx-auto py-8 space-y-8">
+    <Breadcrumb items={breadcrumbs} />
+
+    <header class="jcf-card p-6 sm:p-8 bg-gradient-to-br from-[#f3f7ff] via-white to-[#f8fbff]">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 text-[12.5px] font-semibold mb-3">
+        <HelpCircle class="w-4 h-4" />
+        <span>共收录 {allFaqs.length} 个高频实战问答</span>
+      </div>
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900">机场与网络服务常见问题 FAQ 中心</h1>
+      <p class="text-[15px] text-slate-600 mt-2 max-w-3xl leading-relaxed">
+        围绕新手选购、1x 流量倍率、IPLC/IEPL 专线原理、主流客户端配置、连接故障排查与 AI/流媒体使用六大分类整理，帮助您快速定位答案并直接跳转对应实操教程。
+      </p>
+
+      <!-- 分类快捷锚点 -->
+      <nav aria-label="FAQ 分类跳转" class="flex flex-wrap gap-2 mt-5">
+        {FAQ_CATEGORIES.map((cat) => (
+          <a
+            href={`#${cat.id}`}
+            class="px-3.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[13.5px] font-semibold text-slate-800 hover:text-blue-700 transition-colors"
+          >
+            {cat.title} ({cat.items.length})
+          </a>
+        ))}
+      </nav>
+    </header>
+
+    <div class="space-y-8">
+      {FAQ_CATEGORIES.map((cat) => (
+        <section id={cat.id} class="jcf-card p-6 sm:p-8 space-y-4">
+          <div class="border-b border-slate-200 pb-4">
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-900">{cat.title}</h2>
+            <p class="text-[14px] text-slate-600 mt-1 m-0">{cat.desc}</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {cat.items.map((item) => (
+              <details open class="group rounded-xl bg-slate-50/90 border border-slate-200/80 p-4 open:bg-blue-50/30 open:border-blue-200 transition-colors">
+                <summary class="flex items-start justify-between gap-3 text-[15px] font-bold text-slate-900 cursor-pointer list-none">
+                  <span>{item.question}</span>
+                  <ChevronDown class="w-4 h-4 text-slate-400 shrink-0 mt-1 transition-transform duration-200 group-open:rotate-180 group-open:text-blue-600" />
+                </summary>
+                <p class="text-[13.5px] text-slate-700 leading-relaxed mt-2.5 mb-0">{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <section class="jcf-card p-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50">
+      <div>
+        <h2 class="text-[17px] font-bold text-slate-900">需要进一步查阅品牌资料或配置教程？</h2>
+        <p class="text-[13.5px] text-slate-600 mt-0.5 m-0">前往品牌库查看 12 家机场完整套餐，或阅读客户端配置全解。</p>
+      </div>
+      <div class="flex flex-wrap gap-2.5">
+        <a href="/brands/" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-[13.5px] font-semibold">12 家品牌库</a>
+        <a href="/clients/" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-[13.5px] font-semibold">客户端教程</a>
+        <a href="/troubleshooting/node-timeout/" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-800 text-[13.5px] font-semibold">故障排查</a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>

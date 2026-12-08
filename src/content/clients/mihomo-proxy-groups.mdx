@@ -1,0 +1,143 @@
+---
+title: "Mihomo 节点与代理组配置教程：select、url-test、fallback 与自动正则筛选详解"
+description: "全面讲解 Mihomo（原 Clash.Meta）YAML 配置中 proxy-groups 代理组的高级用法，涵盖 select、url-test、fallback、load-balance 四大核心类型、use 引入 proxy-providers 及正则过滤倍率与地区节点实战。"
+category: "clients"
+answerFirst: "Mihomo 通过 proxy-groups（代理组）将分散的服务器节点组织为可交互、可自动化的路由策略。日常手动锁定出口用 select；自动测速切最快线用 url-test（建议加 tolerance 容差防频繁跳 IP）；主备稳定不漂移用 fallback；搭配 proxy-providers 与 filter 正则表达式还能全自动按国家地区分类节点，免去人工维护烦恼。"
+updatedAt: "2026-12-08"
+order: 17
+faq:
+  - question: "url-test 策略组里的 interval 和 tolerance 分别有什么用？"
+    answer: "interval 是自动测速的周期（单位秒，一般设 300 即每 5 分钟测一次）；tolerance 是延迟容差（单位毫秒，推荐设为 50 或 80）。只要当前节点和最快节点的延迟差距不超过容差，就不会触发自动切换。合理设置 tolerance 能极大减少因为几毫秒网络波动而频繁换 IP 导致的账号风控。"
+  - question: "我想给 AI 工具专门分一个组，但机场总有几百个节点，怎么只把美国和新加坡节点筛出来？"
+    answer: "在代理组配置中可以利用 include-all: true（或从 proxy-providers 引用）配合 filter 正则表达式（例如 filter: \"(?i)新加坡|Singapore|SG|美国|USA|US\"）自动抓取名称匹配的节点；同时配合 exclude-filter 剔除“到期”、“流量”或高倍率节点。"
+  - question: "load-balance（负载均衡）模式听起来能把网速翻倍，为什么不推荐日常使用？"
+    answer: "负载均衡是把不同的 TCP 连接轮流分配到不同节点，并不是像宽带叠加那样把单线程下载速度翻倍；相反，由于你的每一个网页请求或登录接口可能瞬间来自香港、日本和新加坡三个不同国家 IP，几乎所有银行、流媒体和 AI 网站都会在几秒钟内直接判定账号异常甚至封号。日常上网应远离负载均衡。"
+---
+
+## 一、为什么需要“代理组（Proxy Groups）”而不是直接选节点？
+
+在 [Mihomo 内核](/clients/mihomo/) 的配置体系中，`proxies` 仅仅是一张冰冷的服务器通讯录，记录着几十甚至上百个节点的地址与密码；真正赋予这些节点“智能调度能力”的，是 **`proxy-groups`（代理组）**。
+
+比如在 [边缘节点](/brands/edge-node/) 与 [光年梯](/brands/guangnianti/) 提供的标准订阅中，即使有上百台服务器，您在 [Clash Verge Rev](/clients/clash-verge-rev/) 界面里依然能井井有条地看到「节点选择」、「自动优选」、「香港专区」、「AI 专线」和「故障转移」等分类。这正是通过代理组之间**嵌套引用**和**策略算法**实现的效果：让懂速度的自动测速，让要求稳的死守主备，让需要特定国家 IP 的精准锁定地区。
+
+## 二、Mihomo 四大核心代理组类型深度对比
+
+Mihomo 支持多种策略组类型，日常配置与使用中 99% 都围绕以下四种展开：
+
+| 策略组类型（`type`） | 核心调度机制 | 关键可选参数 | 最佳适用业务场景 |
+| :--- | :--- | :--- | :--- |
+| **`select`（手动选择）** | 由用户在图形界面手动点击选中其中一项 | `proxies`、`use`、`filter` | 总入口「节点选择」、流媒体或 AI 专用固定选区组 |
+| **`url-test`（自动测速优选）** | 定时并发请求测试 URL，选出延迟最低的节点 | `url`、`interval`、`tolerance`、`lazy` | 日常普通浏览网页、不想动手切节点的懒人优选组 |
+| **`fallback`（故障转移）** | 严格按列表顺序死守第 1 条节点，仅当第 1 条超时不可用时才切第 2 条 | `url`、`interval`、`lazy` | 远程办公、SSH 长连接、游戏联机等要求“非必要不换 IP”的场景 |
+| **`load-balance`（负载均衡）** | 按轮询或散列算法将并发请求分散到组内各个节点 | `strategy`（`round-robin` / `consistent-hashing`） | 仅适合无登录态的高并发数据采集；**严禁用于日常登录类业务** |
+
+## 三、手把手编写常用代理组配置示例
+
+下面展示一段非常实用的 `proxy-groups` 编排案例，融合了**总策略组嵌套**、**容差自动测速**、**故障转移**以及 **Mihomo 原生的自动筛选语法**：
+
+```yaml
+proxy-groups:
+  # 1. 顶级总入口：手动选择，内部可嵌套子策略组或直接选地区组
+  - name: "节点选择"
+    type: select
+    proxies:
+      - "自动优选"
+      - "故障转移"
+      - "香港节点"
+      - "新加坡与日本"
+      - DIRECT
+
+  # 2. 自动测速组：加上 tolerance 容差与 lazy 惰性测速
+  - name: "自动优选"
+    type: url-test
+    url: "https://cp.cloudflare.com/generate_204"
+    interval: 300
+    tolerance: 60
+    lazy: true
+    include-all: true
+    exclude-filter: "(?i)剩余|流量|到期|官网|2x|3x|5x"
+
+  # 3. 故障转移组：平时死守顺位第一条可用节点
+  - name: "故障转移"
+    type: fallback
+    url: "https://cp.cloudflare.com/generate_204"
+    interval: 180
+    lazy: true
+    include-all: true
+    filter: "(?i)专线|IEPL|IPLC"
+
+  # 4. 地区分组：全自动正则筛选出香港节点，无需手写长长一串节点名
+  - name: "香港节点"
+    type: url-test
+    url: "https://cp.cloudflare.com/generate_204"
+    interval: 300
+    tolerance: 50
+    lazy: true
+    include-all: true
+    filter: "(?i)香港|HK|Hong Kong"
+
+  # 5. AI 专用手动组：只筛选新加坡、日本、美国节点并剔除高倍率
+  - name: "AI 专线"
+    type: select
+    include-all: true
+    filter: "(?i)新加坡|SG|日本|JP|美国|US"
+    exclude-filter: "(?i)2x|3x|5x|到期|流量"
+```
+
+这段配置用到了 Mihomo 中几个极其强大的高阶语法：
+
+1. **`include-all: true`（或 `include-all-proxies: true`）**：表示自动把当前配置文件中 `proxies:` 里的所有节点（以及通过 `proxy-providers` 引入的外部节点）全部纳入候选，彻底告别手抄几十个节点名字的苦差事。
+2. **`filter` 与 `exclude-filter`**：支持标准正则表达式。前缀 `(?i)` 代表忽略大小写。通过 `filter` 抓取目标国家关键字，再通过 `exclude-filter` 一键踢掉机场的“剩余流量提示占位节点”与高倍率节点，配置瞬间变得极其清爽且具备通用性。
+3. **`lazy: true`（惰性测速）**：**强烈建议开启！** 开启后，只有当这个策略组真的被当前流量用到时，Mihomo 才会去后台定时测速；如果某个地区组一直闲置未选，就不会白白发测速请求占用机场并发与本地宽带。
+
+## 四、搭配 `proxy-providers` 合并多机场订阅
+
+如果您同时购买了两家互补机场（例如一家主力专线 + 一家备用按量机场），不想手动把两份 YAML 拼在一起，可以使用 Mihomo 的 `proxy-providers` 机场集引入功能：
+
+```yaml
+proxy-providers:
+  main-airport:
+    type: http
+    url: "https://机场A的Clash订阅链接"
+    path: ./proxy_providers/main.yaml
+    interval: 86400
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 300
+
+  backup-airport:
+    type: http
+    url: "https://机场B的Clash订阅链接"
+    path: ./proxy_providers/backup.yaml
+    interval: 86400
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 300
+```
+
+定义好 `proxy-providers` 后，在 `proxy-groups` 中只需加上 `use: [main-airport, backup-airport]`（或者使用 `include-all: true`），就可以在一个界面里同时调度两家机场的全部服务器，甚至做出“主力机场全线超时才自动切换备用机场”的高级 `fallback` 灾备架构。此外，通过 `proxy-providers` 内部自带的 `override` 字段，您还可以直接为某家特定机场的节点名称统一加上前缀（例如 `additional-prefix: "[主力] "`），或者批量开启 `udp: true` 转发，这样在 [Clash Verge Rev](/clients/clash-verge-rev/) 界面里就能一眼分辨每条节点究竟来自哪家服务商，后续对账套餐消耗与排查单家故障都会变得格外清晰。
+
+如果您想进一步限制节点测试时的并发压力，还可以结合 `health-check` 的 `lazy: true` 与合理的 `interval`（例如 `600` 秒）来平衡响应灵敏度与后台带宽占用，确保多机场并存时客户端依然保持轻盈稳定。
+
+## 五、多场景代理组编排实战思路（办公、流媒体与游戏分离）
+
+理解了单个策略组的语法后，把几个策略组科学地串联起来才能发挥真正威力。在面对包含数十个地区节点的机场订阅（例如 [边缘节点](/brands/edge-node/) 与 [光年梯](/brands/guangnianti/)）时，推荐按照“业务隔离”的思路来搭建您的策略组矩阵，而不是让所有流量挤在同一个出口：
+
+1. **网页与通用海外访问（`节点选择`）**：采用 `select` 模式作为最高总开关，里面第一项放 `自动优选`（`url-test`），后面紧跟香港、日本、新加坡、美国等地区分组。这样平时懒得折腾时点在「自动优选」上，需要临时看某地内容时一点就能切地区。
+2. **AI 与生产力工作流（`AI 专线`）**：千万不要把 OpenAI、Claude、Gemini 的流量混进香港自动测速组！单独用 `filter: "(?i)新加坡|SG|日本|JP|美国|US"` 筛出一组洁净的 `select` 分组并手动固定选定其中一条稳健线路，或者设为 `fallback` 故障转移组，防止工作到一半因为 IP 飘移被要求重新人机验证。
+3. **流媒体解锁组（`流媒体服务`）**：如果机场专门标注了某些节点支持 Netflix 非自制剧、Disney+ 或 TikTok 原生解锁，可以用正则 `filter: "(?i)原生|解锁|流媒体|NF|SG|TW|US"` 单独聚合为一个分组，避免日常刷网页时误切到高负载的解锁专线上，同时保证看剧时不卡顿。
+4. **远程 SSH 与会议长连接（`办公稳定`）**：针对 Git、SSH、Slack 或跨国视频会议，使用 `fallback` 策略组挑选延迟平稳的 `IEPL` 或 `IPLC` 专线节点，只要首节点不断绝不主动切换，从源头上杜绝连接突然断开重写密码的烦恼。
+
+## 六、代理组配置五大常见错误与避坑指南
+
+| 常见错误写法或认知误区 | 引发后果 | 正确修正方式 |
+| :--- | :--- | :--- |
+| **手写策略组引用了一个拼写错误的节点名，或订阅更新后该节点被机场下线** | 整个 Mihomo 内核校验报错并拒绝加载配置 | 尽量使用 `include-all: true` 配合 `filter` 自动筛选，避免写死单个易变的节点名称 |
+| **把 `url-test` 的 `interval` 设为 10 秒，且 `lazy` 设为 `false`** | 后台每 10 秒对所有上百台服务器并发测速一次，极易拖慢电脑并被机场防火墙封禁 | `interval` 保持 `300` 秒以上，`lazy` 务必保持 `true` |
+| **在 `url-test` 中没有设置 `tolerance`** | 节点延迟仅相差 3ms 就触发切线，导致浏览器网页或游戏频繁断流重连 | 统一设置 `tolerance: 50` 到 `80` 毫秒之间 |
+| **策略组互相循环嵌套引用（A 组里引用了 B 组，B 组里又引用了 A 组）** | 死循环引用导致配置文件启动直接失败报错 | 严格保持树状单向引用：总入口 `select` → 子策略组（`url-test` / `fallback`） → 具体 `proxies` 节点 |
+| **把机场的“官网地址”、“剩余流量”等伪节点包含进了 `url-test` 或 `fallback`** | 这些假节点测速永远超时，甚至可能干扰策略组状态展示 | 利用 `exclude-filter: "(?i)剩余\|流量\|重置\|官网\|到期"` 自动排除所有非真实服务器项 |
+
+如果您在编写或调试代理组时遇到全盘节点超时，建议先查阅 [节点全部超时排查手册](/troubleshooting/node-timeout/) 确认节点本身连通性，同时结合 [网络传输与路由基础原理](/knowledge/network-fundamentals/) 与 [订阅及 DNS 故障排查指南](/troubleshooting/subscription-and-dns/) 理解数据包的真实调度路径。

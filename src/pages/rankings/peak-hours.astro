@@ -1,0 +1,19 @@
+---
+import RankingLayout from '../../layouts/RankingLayout.astro';
+---
+
+<RankingLayout
+  title="2026 晚高峰机场排行榜"
+  description="关注晚间 20:00-23:00 高并发时段抗拥堵能力的晚高峰机场排行榜。"
+  answerFirst="晚高峰排行榜聚焦每晚 20:00–23:00 国际出口高并发时段的表现，重点参考具备 IEPL/IPLC 专线或优质多线中转的线路架构。"
+  currentSlug="peak-hours"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '机场排行榜', href: '/rankings/' }, { label: '晚高峰排行榜' }]}
+  criteria={[
+    '晚间高并发时段的专线通道抗丢包能力',
+    '电信、联通、移动三网入口优化情况',
+    '低抖动与视频缓冲连续性',
+  ]}
+  faqs={[
+    { question: '为什么白天很快但晚上看视频会卡？', answer: '晚间家庭宽带国际出口负载激增，普通公网直连或低配中转极易出现丢包与带宽拥塞。' },
+  ]}
+/>

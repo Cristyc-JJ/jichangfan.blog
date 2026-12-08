@@ -1,0 +1,143 @@
+---
+title: "Mihomo 配置文件入门教程：YAML 基础语法与核心区块精讲"
+description: "零基础看懂 Mihomo（原 Clash.Meta）YAML 配置文件！详细解析缩进与数据类型等 YAML 易错语法、五大核心配置段落功能、单文件结构模板及配置合法性校验方法。"
+category: "clients"
+answerFirst: "Mihomo 配置文件采用对缩进空格极度敏感的 YAML 格式，主要由「全局基础参数」、「DNS 解析配置（dns）」、「虚拟网卡配置（tun）」、「节点列表（proxies）」、「策略组（proxy-groups）」以及「分流规则（rules）」构成。日常使用时机场会自动生成完整文件，初学者只需掌握缩进规范、中英文标点区分以及各区块职责，就能安全看懂并排查绝大多数配置报错。"
+updatedAt: "2026-12-08"
+order: 15
+faq:
+  - question: "手动修改 YAML 文件时，为什么明明只改了一个字符就提示“YAML parse error”无法启动？"
+    answer: "YAML 语法极其严格，最常见的三个手误是：第一，使用 Tab 键而不是半角空格进行缩进；第二，冒号后面没有紧跟一个空格（例如写成了 port:7897 而不是 port: 7897）；第三，在中文输入法状态下误输入了全角冒号、全角逗号或中文引号。"
+  - question: "如果我想学习手动写配置，可以从机场订阅文件里直接复制改写吗？"
+    answer: "完全可以。您可以先查看机场提供的现有配置结构，保留基础的全局参数与 DNS 区块，只修改自己需要的规则或策略组。但在日常客户端（如 Clash Verge Rev）中使用时，不建议直接覆盖原文件，推荐通过 Merge 覆写片段叠加修改。"
+  - question: "Mihomo 配置文件支持哪些节点协议？老版 Clash 配置能直接拿来用吗？"
+    answer: "老版 Clash（SS/VMess/Trojan）的 YAML 配置文件几乎可以无缝直接放入 Mihomo 运行；同时 Mihomo 在 proxies 节点区原生新增了 type: vless、type: hysteria2 和 type: tuic 等现代协议字段支持，向下兼容性极佳。"
+---
+
+## 一、先打好基础：YAML 语法的五条铁律
+
+在正式看懂 [Mihomo 内核](/clients/mihomo/) 配置文件之前，必须花两分钟搞清楚什么叫 **YAML**。YAML 是一种通过**缩进和换行**来表达层级关系的纯文本配置语言。相比到处是花括号和双引号的 JSON，YAML 读起来非常清爽，但写起来却极其挑剔格式。新手改动配置报错，90% 都是踩了下面这五条语法红线：
+
+1. **严禁使用 `Tab` 键缩进**：所有层级缩进必须统一使用**半角空格**（行业习惯每层 2 个空格）。混用 Tab 会立刻引发解析崩溃。
+2. **冒号后必须加一个半角空格**：键值对写法是 `键名: 值`，例如 `mixed-port: 7897`。如果漏了冒号后面的空格写成了 `mixed-port:7897`，内核就会把它当成一个普通字符串从而报错。
+3. **列表项短横线 `-` 后也必须加空格**：当一个字段下面有多个并列成员（如节点列表、规则列表）时，每行以 `- ` 开头，短横线后面必须空一格。
+4. **注意区分字符串引号与特殊字符**：如果节点名称里包含冒号 `:`、星号 `*`、井号 `#` 或 `@` 等特殊符号，整个名字最好用英文双引号包起来，比如 `name: "香港 01 | 1x"`，防止 `#` 后面被当成注释吞掉。
+5. **所有标点符号必须为英文半角**：逗号 `,`、冒号 `:`、双引号 `""` 绝对不能在中文输入法下敲出全角符号。
+
+## 二、一份完整的 Mihomo 最小可运行配置模板
+
+把所有花哨的修饰去掉，一份能够真正运行起来、包含国内直连与海外代理的完整 Mihomo YAML 配置文件，结构就像下面这样清晰（不到 60 行）：
+
+```yaml
+# 1. 全局基础运行参数
+mixed-port: 7897
+allow-lan: false
+bind-address: "*"
+mode: rule
+log-level: info
+ipv6: false
+external-controller: 127.0.0.1:9097
+
+# 2. DNS 防污染解析配置
+dns:
+  enable: true
+  ipv6: false
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  default-nameserver:
+    - 223.5.5.5
+    - 119.29.29.29
+  nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
+# 3. 代理服务器节点池（支持多种现代协议）
+proxies:
+  - name: "香港节点-Trojan"
+    type: trojan
+    server: hk1.example.com
+    port: 443
+    password: "your-password"
+    sni: hk1.example.com
+
+  - name: "新加坡节点-Hysteria2"
+    type: hysteria2
+    server: sg1.example.com
+    port: 8443
+    password: "your-hy2-password"
+    sni: sg1.example.com
+
+# 4. 策略组编排
+proxy-groups:
+  - name: "节点选择"
+    type: select
+    proxies:
+      - "自动选择"
+      - "香港节点-Trojan"
+      - "新加坡节点-Hysteria2"
+
+  - name: "自动选择"
+    type: url-test
+    url: http://www.gstatic.com/generate_204
+    interval: 300
+    tolerance: 50
+    proxies:
+      - "香港节点-Trojan"
+      - "新加坡节点-Hysteria2"
+
+# 5. 分流规则列表（从上到下依次匹配）
+rules:
+  - DOMAIN-SUFFIX,local,DIRECT
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - GEOSITE,cn,DIRECT
+  - GEOIP,CN,DIRECT,no-resolve
+  - MATCH,节点选择
+```
+
+如果您是从 [边缘节点](/brands/edge-node/) 或 [光年梯](/brands/guangnianti/) 下载的成品订阅，打开文件后看到的也是完全一样的五大板块，只是 `proxies` 节点数量与 `rules` 条数更加丰富而已。
+
+## 三、逐个解析各核心顶层字段的实战含义
+
+为了方便日常查错，下面将最常碰到的顶层配置字段做成对照表：
+
+| 顶层字段名 | 核心作用 | 常见参数值与调优建议 |
+| :--- | :--- | :--- |
+| **`mixed-port`** | 本地混合代理监听端口（同时接管 HTTP 与 SOCKS5） | 常见为 `7897` 或 `7890`；只要不与本机其他程序冲突即可 |
+| **`allow-lan`** | 是否允许同局域网内其他设备连入本机代理 | 个人电脑设为 `false` 更安全；需要给手机、游戏机共享代理时设为 `true` |
+| **`mode`** | 内核分流工作模式 | 日常永远设为 `rule`；可选 `global`（全局）或 `direct`（直连） |
+| **`log-level`** | 日志输出详细程度 | 平时设为 `info` 或 `warning` 节省磁盘；排错时可临时改成 `debug` |
+| **`external-controller`** | 本地 RESTful API 控制地址 | 供图形客户端（如 Clash Verge Rev）或 Web 面板读取节点与连接状态 |
+| **`find-process-mode`** | 进程匹配模式 | 默认 `strict`（精确），若需要靠 `PROCESS-NAME` 规则按程序名分流时非常有用 |
+| **`unified-delay`** | 统一延迟计算方式 | 设为 `true` 后测速时仅计算真实数据握手延迟，排除首次 TLS 额外耗时，排序更客观 |
+| **`tcp-concurrent`** | TCP 并发连接竞速 | 设为 `true` 后若域名解析出多个 IP，会并发尝试选最快者，可一定程度提升首包速度 |
+| **`sniffer`** | 域名嗅探配置 | 开启后能从纯 IP 流量包里的 TLS SNI 或 HTTP Host 还原真实域名，提升分流准确度 |
+
+## 四、现代常见协议节点（`proxies`）字段一览
+
+很多用户看到机场订阅里出现了 `vless`、`hysteria2` 时不知道各个字段代表什么。了解以下几个常见结构，有助于您在自建备用节点或排查机场订阅兼容性时快速识别：
+
+1. **VLESS + Reality 节点**：特征是 `type: vless`、`flow: xtls-rprx-vision` 且带有 `reality-opts`（内含 `public-key` 和 `short-id`），这是目前抗封锁与传输效率极佳的现代协议。
+2. **Hysteria 2 节点**：特征是 `type: hysteria2`，基于 UDP/QUIC 协议传输，支持设定 `up` 与 `down` 带宽预期值及 `obfs` 混淆密码，在跨国高丢包网络环境下表现突出。
+3. **Shadowsocks / Trojan 节点**：传统且极为稳定的协议。注意新版 Shadowsocks 2022 规范的加密算法名称通常以 `2022-blake3-` 开头，老版 Clash 内核无法识别，必须由 Mihomo 处理。
+
+如果想更深入比较各协议的加密特点与网络适应性，欢迎阅读 [主流代理协议技术对比指南](/knowledge/protocols-guide/)。
+
+## 五、如何排查配置文件语法错误与验证合法性
+
+自己微调或合并完配置后，在启动内核前可以养成“先校验、再加载”的好习惯：
+
+1. **利用客户端自带的日志与报错弹窗**：在 [Clash Verge Rev](/clients/clash-verge-rev/) 中编辑扩展配置保存时，如果底层 YAML 格式有错，屏幕右上角会立刻弹出具体到第几行的英文报错信息（例如 `yaml: line 14: could not find expected ':'`）。对照报错行号重点看上一行和这一行的空格缩进与冒号，通常一眼就能抓出问题。
+2. **检查策略组与节点名称拼写一致性**：YAML 语法对了，并不代表逻辑一定能通过 Mihomo 校验。最常见的逻辑报错是“策略组引用了一个不存在的节点名”或者“规则末尾指定了一个不存在的策略组名”。请核对引号内文字是否多了一个空格、或者漏了表情符号。
+3. **检查核心日志面板（Logs）**：如果软件能启动但节点一直不通，切换到左侧「日志（Logs）」页面，将等级筛选设为 `Warning` 或 `Error`，观察实时滚动信息，能最直接判断是订阅节点本身超时还是本地分流写错了。
+4. **使用命令行预检参数提前排雷**：如果您在 Linux、macOS 终端或 Windows 命令行直接运行单独下载的 Mihomo 二进制文件，在正式启动前只需先跑一次 `mihomo -t -f config.yaml`，内核就会在两秒内自动检查完所有 YAML 缩进、节点字段和策略组交叉引用关系，无需重启正在上网的进程即可确认新配置是否安全。
+
+## 七、如何在各主流图形客户端中管理与验证 YAML 配置
+
+掌握了 Mihomo 配置文件的结构后，在实际落地到不同平台的图形客户端时，管理思路也有所区别。以桌面端最常用的 [Clash Verge Rev](/clients/clash-verge-rev/) 为例，请尽量不要直接点击原始订阅的「编辑文件」做长期修改，而是通过「全局扩展配置（Merge）」或「扩展脚本（Script）」把自己的 `dns`、`tun` 或 `prepend-rules` 片段叠加进去，这样既保留了官方自动更新节点的便利，又不会丢失个人定制。而在 Android 端（如 Clash Meta for Android）或无界面的 Linux 软路由环境下，则可以直接把校验无误的完整 `config.yaml` 上传至配置目录，并用 `mihomo -t -f config.yaml` 命令在终端提前跑一次合法性测试，确认屏幕输出 `configuration file test is successful` 后再重启守护进程。
+
+## 八、初学者读写配置的四个避坑提醒
+
+1. **不要直接手写上千行 `rules`**。现代 Mihomo 支持极其优雅的 `rule-providers`（外部规则集引入）与内置的 `GEOSITE`、`GEOIP` 标签，一条 `GEOSITE,cn,DIRECT` 就能顶替过去几千行域名列表。
+2. **不要把同一份配置里写两个重复的顶层键**（比如文件开头写了 `dns:`，末尾又手滑多粘贴了一个 `dns:`）。YAML 解析器默认后面的键会直接覆盖或引起冲突，导致前面写的参数神秘失效。
+3. **不要随意删掉 `MATCH` 兜底规则**。每一份规则表最后一行都必须有 `MATCH,策略组`，否则所有未收录的海外冷门域名都会直接因为无规则匹配而报错中断。
+4. **改动配置务必保持“最小化步进”**。每次只修改一两个参数测试连通性，确认无误后再改下一项；如果手头同时有备用配置文件，强烈建议先另存一份原始备份，遇到修改后无法连接的情况可以一秒钟还原恢复。当遇到所有节点均超时等疑难问题时，可随时查阅 [节点超时排查手册](/troubleshooting/node-timeout/)、[网络基础与分流原理解析](/knowledge/network-fundamentals/) 与 [订阅及 DNS 故障排查](/troubleshooting/subscription-and-dns/)。

@@ -1,0 +1,21 @@
+---
+import { Info } from '@lucide/astro';
+
+interface Props {
+  title?: string;
+  message?: string;
+}
+
+const {
+  title = '数据与榜单状态说明（待录入真实确认资料）',
+  message = '本站点严格执行事实与数据规范：绝不虚构品牌价格、测速成绩、运营年限或商业推荐顺序。当前页面已就绪标准展示模板，待官方或用户确认后的品牌与套餐资料录入后即展示真实数据。',
+} = Astro.props;
+---
+
+<div class="rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3.5 text-[13.5px] text-slate-700 flex items-start gap-3">
+  <Info class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+  <div>
+    <div class="font-semibold text-slate-900">{title}</div>
+    <p class="mt-0.5 leading-relaxed text-slate-600">{message}</p>
+  </div>
+</div>

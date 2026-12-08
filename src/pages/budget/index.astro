@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import { AIRPORTS } from '../../data/airports';
+import { buildBreadcrumbSchema } from '../../utils/seo';
+
+const breadcrumbs = [
+  { label: '首页', href: '/' },
+  { label: '按预算选择' },
+];
+
+const tiers = [
+  {
+    id: 'under-20',
+    title: '¥15 – ¥20 / 月（主流入门与高性价比档）',
+    desc: '覆盖 12 家收录品牌中绝大多数入门月付门槛，且全站统一 1x 倍率，适合轻度办公、AI 对话与日常网页访问。',
+    brands: AIRPORTS.filter((a) => a.lowestMonthlyPrice <= 20),
+  },
+  {
+    id: '20-40',
+    title: '¥20 – ¥40 / 月（中端大流量主力档）',
+    desc: '适合每天观看高清视频、需要 150GB–300GB 充裕配额或跨服游戏加速的常规主力用户（如速界 150GB ¥25、极连云 200GB ¥32、快狸 250GB ¥35、光年梯 220GB ¥34）。',
+    brands: AIRPORTS.filter((a) => a.slug === 'sujie' || a.slug === 'jilianyun' || a.slug === 'kuaili' || a.slug === 'guangnianti'),
+  },
+];
+---
+
+<BaseLayout
+  title="按预算选择机场：¥15 元入门到高阶大流量档位分析"
+  description="按月度预算（15-20元主流入门、20-40元中端大流量、50元以上重度与不限时备用）拆解 12 家机场真实档位配置。"
+  schemas={[buildBreadcrumbSchema(breadcrumbs)]}
+>
+  <div class="w-[94%] max-w-[1500px] mx-auto py-8 space-y-8">
+    <Breadcrumb items={breadcrumbs} />
+    <header class="jcf-card p-6 sm:p-8 bg-gradient-to-br from-[#f3f7ff] via-white to-white">
+      <h1 class="text-2xl sm:text-4xl font-bold text-slate-900">按预算选择机场：科学设定预期与避坑</h1>
+      <p class="text-[15.5px] text-slate-600 mt-2 max-w-3xl leading-relaxed">
+        不同价格区间对应的专线带宽与月度配额不同。本站所有 12 家品牌均采用 <strong>1x 透明倍率</strong>，确保每档预算下的流量实打实可用。
+      </p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {tiers.map((tier) => (
+        <section id={tier.id} class="jcf-card p-6 space-y-4">
+          <h2 class="text-[19px] font-bold text-slate-900">{tier.title}</h2>
+          <p class="text-[14px] text-slate-600 leading-relaxed">{tier.desc}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {tier.brands.map((b) => (
+              <a href={`/brands/${b.slug}/`} class="flex items-center justify-between p-3 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <img src={b.logo} alt={`${b.name} Logo`} width="28" height="28" class="w-7 h-7 rounded object-contain shrink-0" />
+                  <span class="font-bold text-[14px] text-slate-900 truncate">{b.name}</span>
+                </div>
+                <span class="text-[13.5px] font-bold text-blue-600 tabular-nums shrink-0">¥{b.lowestMonthlyPrice}/月起</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+
+    <section class="jcf-card p-6 sm:p-8 jcf-prose">
+      <h2 class="mt-0">预算规划实用建议</h2>
+      <p>
+        对于首次购买的新手，建议将首月预算控制在 <strong>¥15–¥25</strong> 之间，优先选择标准月付验证本地宽带兼容性。如需了解更多计费周期与流量计算细节，请参阅：<a href="/guides/monthly-vs-yearly-and-budget/">《机场月付、年付和一次性不限时套餐怎么选》</a> 与 <a href="/compare/">全站五周期套餐中心</a>。
+      </p>
+    </section>
+  </div>
+</BaseLayout>

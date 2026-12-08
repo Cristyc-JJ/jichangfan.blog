@@ -1,0 +1,19 @@
+---
+import RankingLayout from '../../layouts/RankingLayout.astro';
+---
+
+<RankingLayout
+  title="2026 IPLC / IEPL 专线机场排行榜"
+  description="汇总采用全线 IPLC 物理专线或 IEPL 企业级专线的机场品牌资料，对比专线架构与套餐价格。"
+  answerFirst="IPLC 与 IEPL 专线不经过公网拥堵出口，晚高峰丢包率显著低于普通公网直连。目前本站收录的多家核心与数据库品牌均提供 IPLC 或 IEPL 专线传输。"
+  currentSlug="dedicated"
+  breadcrumbs={[{ label: '首页', href: '/' }, { label: '机场排行榜', href: '/rankings/' }, { label: 'IPLC/IEPL 专线榜' }]}
+  criteria={[
+    '是否采用全线 IPLC 物理专线或 IEPL 企业级专线',
+    '节点流量倍率是否保持 1x 透明计费',
+    '是否提供双入口冗余或多站 BGP 备用',
+  ]}
+  faqs={[
+    { question: 'IPLC 和 IEPL 专线有什么区别？', answer: '二者同属企业级跨境专线通道，IEPL 基于以太网二层传输，延迟与丢包控制均显著优于普通公网直连。' },
+  ]}
+/>
