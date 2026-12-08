@@ -173,6 +173,9 @@ const robotsAllowsRoot = /Allow:\s*\//i.test(robotsTxt) && !/Disallow:\s*\/\s*$/
 const robotsHasSitemap = /Sitemap:\s*https:\/\/jichangfan\.blog\/sitemap-index\.xml/i.test(robotsTxt);
 
 const sitemapIndexExists = fs.existsSync(path.join(distDir, 'sitemap-index.xml'));
+const sitemapXmlExists = fs.existsSync(path.join(distDir, 'sitemap.xml'));
+const sitemapXmlContent = sitemapXmlExists ? fs.readFileSync(path.join(distDir, 'sitemap.xml'), 'utf8') : '';
+const sitemapXmlUrlCount = (sitemapXmlContent.match(/<loc>[^<]+<\/loc>/g) || []).length;
 const sitemapFiles = walkFiles(distDir, (f) => /sitemap-\d+\.xml$/.test(f));
 let sitemapUrlCount = 0;
 let sitemapHas404 = false;
@@ -211,6 +214,7 @@ console.log(`  公开页面 robots=index,follow: ${robotsIndexCount}, 异常公�
 console.log(`  404.html robots=noindex: ${fourOhFourIsNoindex}`);
 console.log(`  robots.txt Allow:/ 且含 Sitemap: ${robotsAllowsRoot && robotsHasSitemap}`);
 console.log(`  sitemap-index.xml 存在: ${sitemapIndexExists}, 收录 URL 数: ${sitemapUrlCount}, 含/404: ${sitemapHas404}, 含/search: ${sitemapHasSearch}`);
+console.log(`  sitemap.xml 存在: ${sitemapXmlExists}, 收录 URL 数: ${sitemapXmlUrlCount}`);
 console.log(`  SEO 矩阵关键词映射条数: ${targetUrls.length}, 不可达目标路由数: ${brokenMatrixUrls.length}`);
 if (brokenMatrixUrls.length > 0) console.log('  Broken matrix URLs:', brokenMatrixUrls);
 console.log(`  重复 Title 数: ${dupTitles.length}`);
@@ -233,6 +237,8 @@ const hasErrors =
   !robotsAllowsRoot ||
   !robotsHasSitemap ||
   !sitemapIndexExists ||
+  !sitemapXmlExists ||
+  sitemapXmlUrlCount !== sitemapUrlCount ||
   sitemapHas404 ||
   brokenMatrixUrls.length > 0 ||
   dupTitles.length > 0 ||
