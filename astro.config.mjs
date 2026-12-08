@@ -9,7 +9,6 @@ export default defineConfig({
   integrations: [
     mdx(),
     sitemap({
-      xslURL: '/sitemap.xsl',
       filter: (page) =>
         !page.endsWith('/404/') &&
         !page.endsWith('/404.html') &&
