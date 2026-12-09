@@ -408,8 +408,8 @@ export const AIRPORTS: AirportBrand[] = [
     tagline: 'IEPL 专线 · VLESS/Trojan · 1x 倍率 · 隐私策略',
     description:
       '强调高强度加密传输、无日志隐私策略与匿名支付选项，采用 IEPL 专线架构与 VLESS/Trojan 协议，统一 1x 倍率。提供 ¥15/月小流量包（60GB）、¥96/年小流量年付及最高 600GB/月专业版。',
-    officialUrl: 'https://shadow_vps.kosingaff.com/#/register?code=UvY3PsfK',
-    registerUrl: 'https://shadow_vps.kosingaff.com/#/register?code=UvY3PsfK',
+    officialUrl: 'https://shadow_vps.kosingaff.com/#/register?code=R2ekQaIx',
+    registerUrl: 'https://shadow_vps.kosingaff.com/#/register?code=R2ekQaIx',
     recommendationLevel: 'database',
     recommendationOrder: 6,
     recommendationBadge: '品牌库收录',
