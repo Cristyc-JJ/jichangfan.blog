@@ -221,8 +221,8 @@ export const AIRPORTS: AirportBrand[] = [
     tagline: '全程 IPLC 物理专线 · VLESS/Hysteria 2 · 1x 倍率',
     description:
       '主打全程 IPLC 物理专线（最高 2.5Gbps），原生支持 VLESS、Trojan 与 Hysteria 2 现代协议，全节点 1x 倍率且不限在线客户端数量。入门月付 ¥18/月（110GB）起，另提供 ¥89/年限时套餐及独享私人专线方案。',
-    officialUrl: 'https://Rumors.gntaff.com/#/?code=5bgItxnH',
-    registerUrl: 'https://Rumors.gntaff.com/#/?code=5bgItxnH',
+    officialUrl: 'https://gnt001.gntvipaff.cc/#/?code==5bgItxnH',
+    registerUrl: 'https://gnt001.gntvipaff.cc/#/?code==5bgItxnH',
     recommendationLevel: 'core',
     recommendationOrder: 3,
     recommendationBadge: '第三推荐 · 核心品牌',

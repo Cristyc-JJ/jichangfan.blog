@@ -3,7 +3,7 @@ import mdx from '@astrojs/mdx';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://patizi.blog',
+  site: 'https://jichangfan.blog',
   trailingSlash: 'always',
   integrations: [mdx()],
   vite: {

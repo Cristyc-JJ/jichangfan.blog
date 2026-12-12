@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://patizi.blog/sitemap.xml
+Sitemap: https://jichangfan.blog/sitemap.xml
