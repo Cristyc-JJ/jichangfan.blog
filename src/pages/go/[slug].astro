@@ -1,0 +1,110 @@
+---
+import { AIRPORTS } from '../../data/airports';
+import { SITE } from '../../config/site';
+
+export function getStaticPaths() {
+  return AIRPORTS.filter((brand) => brand.registerUrls && brand.registerUrls.length > 0).map(
+    (brand) => ({
+      params: { slug: brand.slug },
+      props: {
+        name: brand.name,
+        englishName: brand.englishName,
+        urls: brand.registerUrls!,
+      },
+    })
+  );
+}
+
+interface Props {
+  name: string;
+  englishName: string;
+  urls: string[];
+}
+
+const { name, englishName, urls } = Astro.props;
+const fallbackUrl = urls[0];
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>正在前往 {name}（{englishName}） - {SITE.name}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <noscript>
+      <meta http-equiv="refresh" content={`0;url=${fallbackUrl}`} />
+    </noscript>
+    <script is:inline define:vars={{ urls }}>
+      if (Array.isArray(urls) && urls.length > 0) {
+        const target = urls[Math.floor(Math.random() * urls.length)];
+        window.location.replace(target);
+      }
+    </script>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        padding: 24px;
+      }
+      .card {
+        max-width: 440px;
+        width: 100%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        padding: 28px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+        text-align: center;
+      }
+      h1 {
+        font-size: 18px;
+        margin: 0 0 8px;
+      }
+      p {
+        font-size: 14px;
+        color: #475569;
+        margin: 0 0 20px;
+        line-height: 1.6;
+      }
+      .links {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      a {
+        display: block;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: #2563eb;
+        color: #ffffff;
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      a:hover {
+        background: #1d4ed8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <h1>正在跳转至 {name}（{englishName}）</h1>
+      <p>正在随机分配可用入口，如果浏览器没有自动跳转，请点击下方备用链接：</p>
+      <div class="links">
+        {urls.map((url, index) => (
+          <a href={url} rel="noopener noreferrer">
+            备用入口 {index + 1}
+          </a>
+        ))}
+      </div>
+    </div>
+  </body>
+</html>

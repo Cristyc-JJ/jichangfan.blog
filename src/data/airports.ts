@@ -24,6 +24,8 @@ export interface AirportBrand {
   description: string;
   officialUrl: string;
   registerUrl: string;
+  /** 可选：配置多个跳转链接时，通过 /go/[slug]/ 页面随机分流跳转 */
+  registerUrls?: string[];
   recommendationLevel: RecommendationLevel;
   /** 1-3 为核心推荐顺序；4-12 仅作为品牌库收录序号，不代表评价排名 */
   recommendationOrder: number;
@@ -70,8 +72,13 @@ export const AIRPORTS: AirportBrand[] = [
     tagline: '全线 IPLC 专线 · 1x 倍率 · 不限设备数',
     description:
       '定位高端全线 IPLC 专线架构，覆盖 200+ 全球节点，全节点 1x 倍率透明计费且不限同时在线设备数。标准月付 ¥22/月（使用优惠码 xk808 折后 ¥17.6/月起）含 120GB 流量，兼顾晚高峰稳定性、AI 工具办公与 4K 流媒体需求。',
-    officialUrl: 'https://cristyc.edgenovaaff.cc/#/register?code=WWiIvxL9',
-    registerUrl: 'https://cristyc.edgenovaaff.cc/#/register?code=WWiIvxL9',
+    officialUrl: 'https://vip02.edgenovaaff.cc/#/register?code=WWiIvxL9',
+    registerUrl: '/go/edge-node/',
+    registerUrls: [
+      'https://vip02.edgenovaaff.cc/#/register?code=WWiIvxL9',
+      'https://vip03.edgenovaaff.cc/#/register?code=WWiIvxL9',
+      'https://vip01.edgenovaaff.cc/#/register?code=WWiIvxL9',
+    ],
     recommendationLevel: 'core',
     recommendationOrder: 1,
     recommendationBadge: '第一主推 · 核心推荐',
